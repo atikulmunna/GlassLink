@@ -67,4 +67,8 @@
     <string name="glasslink_mirror_to_mac">Mirror to Mac</string>
     <string name="glasslink_lock_mac">Lock Mac</string>
     <string name="glasslink_update_notification_text">You have %s. Tap to update.</string>
+    <string name="glasslink_status_searching">Looking for it…</string>
+    <string name="glasslink_status_disconnected">Disconnected</string>
+    <string name="glasslink_searching_hint">Make sure your Mac is on the same Wi-Fi, with GlassLink open.</string>
+    <string name="glasslink_try_again">Try again</string>
 </resources>

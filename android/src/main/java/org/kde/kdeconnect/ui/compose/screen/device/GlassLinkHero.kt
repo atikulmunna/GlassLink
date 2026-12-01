@@ -68,14 +68,28 @@ import org.kde.kdeconnect_tp.R
  * The top of the device screen, the counterpart of the Mac app's Overview: the Mac drawn
  * front-on, its name and status underneath, on a plain card.
  */
+/** What the hero says about the Mac: connected, being looked for, or switched off on this phone. */
+enum class HeroStatus { Connected, Searching, Disconnected }
+
 @Composable
-fun GlassLinkHero(deviceName: String, deviceType: DeviceType, modifier: Modifier = Modifier) {
+fun GlassLinkHero(
+    deviceName: String,
+    deviceType: DeviceType,
+    modifier: Modifier = Modifier,
+    status: HeroStatus = HeroStatus.Connected,
+) {
     var appeared by remember { mutableStateOf(false) }
     LaunchedEffect(Unit) { appeared = true }
     val enter by animateFloatAsState(
         targetValue = if (appeared) 1f else 0f,
         animationSpec = spring(dampingRatio = 0.85f, stiffness = Spring.StiffnessLow),
         label = "hero",
+    )
+    // The Mac steps back while it isn't connected.
+    val presence by animateFloatAsState(
+        targetValue = if (status == HeroStatus.Connected) 1f else 0.38f,
+        animationSpec = spring(stiffness = Spring.StiffnessLow),
+        label = "presence",
     )
     val scheme = MaterialTheme.colorScheme
     val shape = RoundedCornerShape(28.dp)
@@ -85,14 +99,13 @@ fun GlassLinkHero(deviceName: String, deviceType: DeviceType, modifier: Modifier
             .fillMaxWidth()
             .clip(shape)
             .background(scheme.surfaceContainer)
-            .border(1.dp, scheme.outlineVariant, shape)
             .padding(top = 28.dp, bottom = 22.dp, start = 20.dp, end = 20.dp)
     ) {
         Box(
             Modifier
                 .width(220.dp)
                 .graphicsLayer {
-                    alpha = enter
+                    alpha = enter * presence
                     translationY = (1f - enter) * 24f
                 }
         ) {
@@ -114,15 +127,24 @@ fun GlassLinkHero(deviceName: String, deviceType: DeviceType, modifier: Modifier
         )
         Spacer(Modifier.height(6.dp))
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.Center) {
-            Box(
-                Modifier
-                    .size(6.dp)
-                    .clip(CircleShape)
-                    .background(scheme.onSurface)
-            )
+            when (status) {
+                HeroStatus.Searching -> androidx.compose.material3.CircularProgressIndicator(
+                    strokeWidth = 1.5.dp, color = scheme.onSurfaceVariant, modifier = Modifier.size(12.dp),
+                )
+                else -> Box(
+                    Modifier
+                        .size(7.dp)
+                        .clip(CircleShape)
+                        .background(if (status == HeroStatus.Connected) scheme.primary else scheme.error)
+                )
+            }
             Spacer(Modifier.width(8.dp))
             Text(
-                text = stringResource(R.string.glasslink_connected_wifi),
+                text = when (status) {
+                    HeroStatus.Connected -> stringResource(R.string.glasslink_connected_wifi)
+                    HeroStatus.Searching -> stringResource(R.string.glasslink_status_searching)
+                    HeroStatus.Disconnected -> stringResource(R.string.glasslink_status_disconnected)
+                },
                 fontSize = 14.sp,
                 color = scheme.onSurfaceVariant,
             )

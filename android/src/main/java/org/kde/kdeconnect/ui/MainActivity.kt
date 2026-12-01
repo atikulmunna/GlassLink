@@ -192,7 +192,10 @@ class MainActivity : AppCompatActivity(), OnSharedPreferenceChangeListener {
 
             !showScreenFromIntent(intent) -> {
                 Log.i(TAG, "Loading selected device from persistent storage")
-                onDeviceSelected(preferences.getString(STATE_SELECTED_DEVICE, null))
+                // GlassLink: home is your Mac; open the first paired one if none was picked.
+                onDeviceSelected(preferences.getString(STATE_SELECTED_DEVICE, null)
+                    ?: KdeConnect.getInstance().devices.values.filter { it.isPaired }
+                        .sortedByDescending { it.isReachable }.firstOrNull()?.deviceId)
             }
         }
 

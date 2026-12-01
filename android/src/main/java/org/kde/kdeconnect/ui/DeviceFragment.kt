@@ -294,18 +294,17 @@ class DeviceFragment : BaseFragment<ActivityDeviceBinding>() {
                                     deviceName = device.name,
                                     deviceType = device.deviceType,
                                 )
-                            } else if (disconnectedByUser) {
-                                // GlassLink: say why it's unreachable, and offer to reconnect.
-                                org.kde.kdeconnect.glasslink.DisconnectedScreen(onReconnect = {
-                                    ConnectionSwitch.reconnect(requireContext())
-                                    disconnectedByUser = false
-                                    requireActivity().invalidateOptionsMenu()
-                                })
                             } else {
-                                DeviceErrorScreen(
-                                    message = stringResource(id = R.string.unreachable_description),
-                                    isRefreshing = isRefreshing,
-                                    onRefresh = { refreshDevicesAction() }
+                                // GlassLink: the Mac's home, dimmed, with one next step.
+                                org.kde.kdeconnect.glasslink.MacHome(
+                                    deviceName = device.name,
+                                    deviceType = device.deviceType,
+                                    disconnected = disconnectedByUser,
+                                    onReconnect = {
+                                        ConnectionSwitch.reconnect(requireContext())
+                                        disconnectedByUser = false
+                                    },
+                                    onTryAgain = { refreshDevicesAction() },
                                 )
                             }
                         }

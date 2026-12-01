@@ -119,15 +119,11 @@ private fun PairingScreenContent(
                 )
             }
 
-            // Connected devices
-            item {
-                SectionHeader(title = stringResource(id = R.string.category_connected_devices))
-            }
-            if (uiState.connected.isEmpty()) {
+            // Connected devices (GlassLink: no empty section with a "No devices" line)
+            if (uiState.connected.isNotEmpty()) {
                 item {
-                    EmptyPlaceholder()
+                    SectionHeader(title = stringResource(id = R.string.category_connected_devices))
                 }
-            } else {
                 item {
                     Spacer(modifier = Modifier.height(4.dp))
                 }
@@ -216,7 +212,10 @@ private fun PairingExplanations(
 
         if (someDevicesReachable || uiState.isWifiAvailable) {
             if (uiState.isTrustedNetwork) {
-                PairingExplanationRow(text = stringResource(R.string.pairing_description))
+                // GlassLink: only explain while there's nothing listed yet.
+                if (uiState.connected.isEmpty() && uiState.available.isEmpty() && uiState.remembered.isEmpty()) {
+                    PairingExplanationRow(text = stringResource(R.string.pairing_description))
+                }
             } else {
                 PairingExplanationRow(
                     text = stringResource(R.string.on_non_trusted_message),

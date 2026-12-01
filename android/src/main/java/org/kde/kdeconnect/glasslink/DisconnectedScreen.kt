@@ -6,6 +6,11 @@
 package org.kde.kdeconnect.glasslink
 
 import android.content.SharedPreferences
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.ui.draw.clip
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer as LayoutSpacer
@@ -40,31 +45,49 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import org.kde.kdeconnect_tp.R
 
-/** Shown on a device's page after Disconnect, instead of "not reachable": says why, and reconnects. */
+/**
+ * The Mac's page while it isn't connected: the same hero as when it is (dimmed, with its state),
+ * then one clear next step: Reconnect after Disconnect, or a hint and Try again while looking.
+ */
 @Composable
-fun DisconnectedScreen(onReconnect: () -> Unit) {
+fun MacHome(
+    deviceName: String,
+    deviceType: org.kde.kdeconnect.DeviceType,
+    disconnected: Boolean,
+    onReconnect: () -> Unit,
+    onTryAgain: () -> Unit,
+) {
     Column(
-        modifier = Modifier.fillMaxSize().padding(32.dp),
-        verticalArrangement = Arrangement.Center,
         horizontalAlignment = Alignment.CenterHorizontally,
+        modifier = Modifier
+            .fillMaxSize()
+            .verticalScroll(androidx.compose.foundation.rememberScrollState())
+            .padding(top = 12.dp, bottom = 24.dp),
     ) {
-        Icon(
-            painter = painterResource(R.drawable.glasslink_ic_power_24),
-            contentDescription = null,
-            tint = MaterialTheme.colorScheme.primary,
-            modifier = Modifier.size(56.dp),
+        org.kde.kdeconnect.ui.compose.screen.device.GlassLinkHero(
+            deviceName = deviceName,
+            deviceType = deviceType,
+            status = if (disconnected) org.kde.kdeconnect.ui.compose.screen.device.HeroStatus.Disconnected
+                     else org.kde.kdeconnect.ui.compose.screen.device.HeroStatus.Searching,
+            modifier = Modifier.padding(horizontal = 16.dp),
         )
-        Spacer(Modifier.height(16.dp))
-        Text(stringResource(R.string.glasslink_disconnected_title), style = MaterialTheme.typography.titleLarge, textAlign = TextAlign.Center)
-        Spacer(Modifier.height(8.dp))
-        Text(
-            stringResource(R.string.glasslink_disconnected_text),
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            textAlign = TextAlign.Center,
-        )
-        Spacer(Modifier.height(24.dp))
-        Button(onClick = onReconnect) { Text(stringResource(R.string.glasslink_reconnect)) }
+        Spacer(Modifier.height(28.dp))
+        if (disconnected) {
+            Button(
+                onClick = onReconnect,
+                modifier = Modifier.padding(horizontal = 32.dp).fillMaxWidth().height(52.dp),
+            ) { Text(stringResource(R.string.glasslink_reconnect), style = MaterialTheme.typography.titleMedium) }
+        } else {
+            Text(
+                stringResource(R.string.glasslink_searching_hint),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                textAlign = TextAlign.Center,
+                modifier = Modifier.padding(horizontal = 40.dp),
+            )
+            Spacer(Modifier.height(8.dp))
+            androidx.compose.material3.TextButton(onClick = onTryAgain) { Text(stringResource(R.string.glasslink_try_again)) }
+        }
     }
 }
 
@@ -84,32 +107,21 @@ fun rememberDisconnected(): Boolean {
     return off
 }
 
-/** Top of the device list after Disconnect: why nothing is connected, and a way back. */
+/** One quiet line at the top of the device list after Disconnect, with Reconnect. */
 @Composable
 fun DisconnectedBanner(onReconnect: () -> Unit) {
-    Card(
-        shape = RoundedCornerShape(20.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh),
-        modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp),
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(vertical = 8.dp)
+            .clip(RoundedCornerShape(16.dp))
+            .background(MaterialTheme.colorScheme.surfaceContainerHigh)
+            .padding(start = 16.dp, end = 4.dp, top = 4.dp, bottom = 4.dp),
     ) {
-        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(16.dp)) {
-            Icon(
-                painter = painterResource(R.drawable.glasslink_ic_power_24),
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.error,
-                modifier = Modifier.size(28.dp),
-            )
-            LayoutSpacer(Modifier.width(14.dp))
-            Column(Modifier.weight(1f)) {
-                Text(stringResource(R.string.glasslink_disconnected_title), style = MaterialTheme.typography.titleMedium)
-                Text(
-                    stringResource(R.string.glasslink_disconnected_text),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
-            LayoutSpacer(Modifier.width(12.dp))
-            Button(onClick = onReconnect) { Text(stringResource(R.string.glasslink_reconnect)) }
-        }
+        Box(Modifier.size(8.dp).clip(CircleShape).background(MaterialTheme.colorScheme.error))
+        LayoutSpacer(Modifier.width(12.dp))
+        Text(stringResource(R.string.glasslink_disconnected_title), style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
+        androidx.compose.material3.TextButton(onClick = onReconnect) { Text(stringResource(R.string.glasslink_reconnect)) }
     }
 }

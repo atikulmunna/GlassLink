@@ -185,6 +185,14 @@ class KdeConnect : Application() {
     val connectionListener: ConnectionReceiver = object : ConnectionReceiver {
         @WorkerThread
         override fun onConnectionReceived(link: BaseLink) {
+            // GlassLink: while the user has disconnected, refuse every new link. Stopping the
+            // connection service isn't instant, and a link made in the meantime (the Mac answering
+            // a last announcement) used to stay open and keep forwarding notifications.
+            if (org.kde.kdeconnect.glasslink.ConnectionSwitch.isDisconnected(this@KdeConnect)) {
+                Log.i("KdeConnect", "Refusing a link from ${link.deviceId}: disconnected by the user")
+                link.disconnect()
+                return
+            }
             var device = devices[link.deviceId]
             if (device != null) {
                 device.addLink(link)

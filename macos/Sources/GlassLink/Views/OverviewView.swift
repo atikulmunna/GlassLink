@@ -80,7 +80,7 @@ struct OverviewView: View {
     // MARK: Cards
 
     private var recentNotifications: some View {
-        GlassCard {
+        GlassCard(action: { section = .notifications }) {
             VStack(alignment: .leading, spacing: 12) {
                 SectionTitle(title: "Notifications", action: ("Show All", { section = .notifications }))
                 if device.notifications.isEmpty {
@@ -106,13 +106,17 @@ struct OverviewView: View {
     }
 
     private var recentMessages: some View {
-        GlassCard {
+        GlassCard(action: { section = .messages }) {
             VStack(alignment: .leading, spacing: 12) {
                 SectionTitle(title: "Messages", action: ("Open", { section = .messages }))
                 if device.conversations.isEmpty {
                     EmptyCardText(device.isConnected ? "Allow SMS access in \(device.phoneAppName) on your phone to see messages." : "Not connected.")
                 } else {
                     ForEach(device.conversations.prefix(4)) { conversation in
+                        CardRow(action: {
+                            model.conversationToOpen = conversation.threadId
+                            section = .messages
+                        }) {
                         HStack(spacing: 10) {
                             Avatar(name: device.title(for: conversation), size: 28)
                             VStack(alignment: .leading, spacing: 1) {
@@ -121,6 +125,7 @@ struct OverviewView: View {
                             }
                             Spacer(minLength: 4)
                             Text(conversation.latest.date.shortRelative).font(.caption).foregroundStyle(.tertiary)
+                        }
                         }
                     }
                 }

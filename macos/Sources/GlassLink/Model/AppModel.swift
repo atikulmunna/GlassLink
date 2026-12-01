@@ -74,6 +74,8 @@ final class AppModel {
     var mirrorWindowRequests = 0
     /// Bumped to bring up the main window (for example from the update banner).
     var mainWindowRequests = 0
+    /// A conversation to show when Messages opens (clicked on the Overview).
+    var conversationToOpen: Int64?
 
     enum NotificationPermission { case allowed, notAsked, off }
     /// Whether macOS lets GlassLink show banners. Without them, phone notifications and calls only

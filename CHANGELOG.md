@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- **Overview cards are clickable.** Click anywhere on the Messages or Notifications card to open
+  it, or on a conversation to open that conversation. Cards lift and get an accent outline under
+  the pointer and press in when clicked; "Open ›" and "Show All ›" turn the accent colour on hover.
 - **Reconnecting is quick and reliable.** Each side now remembers where the other was last seen
   and announces itself straight there as well as by broadcast: broadcasts get lost on some Wi-Fi
   (mesh systems often drop them, and Android ignores them while the screen is off). After

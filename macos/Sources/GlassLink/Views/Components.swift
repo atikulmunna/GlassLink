@@ -12,13 +12,69 @@ extension Animation {
 struct GlassCard<Content: View>: View {
     var cornerRadius: CGFloat = 22
     var padding: CGFloat = 18
+    /// Makes the whole card clickable: it lifts on hover, presses in on click and shows the
+    /// pointing hand. Controls inside the card keep their own clicks.
+    var action: (() -> Void)? = nil
     @ViewBuilder var content: Content
+    @State private var hovering = false
+    @State private var pressed = false
+
+    var body: some View {
+        if let action {
+            content
+                .padding(padding)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .contentShape(.rect(cornerRadius: cornerRadius))
+                .glassEffect(.regular.interactive(), in: .rect(cornerRadius: cornerRadius))
+                .overlay {
+                    RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
+                        .strokeBorder(Color.accentColor.opacity(hovering ? 0.45 : 0), lineWidth: 1)
+                        .allowsHitTesting(false)
+                }
+                .scaleEffect(pressed ? 0.985 : hovering ? 1.008 : 1)
+                .onHover { hovering = $0 }
+                .pointerStyle(.link)
+                .simultaneousGesture(
+                    DragGesture(minimumDistance: 0)
+                        .onChanged { _ in if !pressed { pressed = true } }
+                        .onEnded { _ in pressed = false }
+                )
+                .onTapGesture(perform: action)
+                .animation(.glass, value: hovering)
+                .animation(.spring(duration: 0.2), value: pressed)
+                .accessibilityElement(children: .contain)
+                .accessibilityAddTraits(.isButton)
+                .accessibilityAction(.default, action)
+        } else {
+            content
+                .padding(padding)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .glassEffect(.regular, in: .rect(cornerRadius: cornerRadius))
+        }
+    }
+}
+
+/// A row inside a clickable card: highlights under the pointer and opens its own item.
+struct CardRow<Content: View>: View {
+    var action: () -> Void
+    @ViewBuilder var content: Content
+    @State private var hovering = false
 
     var body: some View {
         content
-            .padding(padding)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .glassEffect(.regular, in: .rect(cornerRadius: cornerRadius))
+            .padding(.horizontal, 8)
+            .padding(.vertical, 5)
+            .background(
+                RoundedRectangle(cornerRadius: 10, style: .continuous)
+                    .fill(.primary.opacity(hovering ? 0.07 : 0))
+            )
+            .padding(.horizontal, -8)
+            .padding(.vertical, -5)
+            .contentShape(.rect(cornerRadius: 10))
+            .onHover { hovering = $0 }
+            .onTapGesture(perform: action)
+            .animation(.easeOut(duration: 0.15), value: hovering)
+            .accessibilityAddTraits(.isButton)
     }
 }
 
@@ -31,12 +87,38 @@ struct SectionTitle: View {
             Text(title).font(.headline)
             Spacer()
             if let action {
-                Button(action.label, action: action.run)
-                    .buttonStyle(.plain)
-                    .font(.callout.weight(.medium))
-                    .foregroundStyle(.secondary)
+                Button(action: action.run) {
+                    Text(action.label)
+                }
+                .buttonStyle(SectionLinkStyle())
             }
         }
+    }
+}
+
+/// "Open ›" / "Show All ›": grey until hovered, then the accent colour with the chevron nudging
+/// forward; dims while pressed.
+struct SectionLinkStyle: ButtonStyle {
+    @State private var hovering = false
+
+    func makeBody(configuration: Configuration) -> some View {
+        HStack(spacing: 3) {
+            configuration.label
+            Image(systemName: "chevron.forward")
+                .font(.caption.weight(.semibold))
+                .offset(x: hovering ? 2 : 0)
+        }
+        .font(.callout.weight(.medium))
+        .foregroundStyle(hovering ? AnyShapeStyle(Color.accentColor) : AnyShapeStyle(.secondary))
+        .opacity(configuration.isPressed ? 0.6 : 1)
+        .padding(.vertical, 3)
+        .padding(.horizontal, 8)
+        .background(Capsule().fill(Color.accentColor.opacity(hovering ? 0.12 : 0)))
+        .padding(.horizontal, -8)
+        .contentShape(Capsule())
+        .onHover { hovering = $0 }
+        .pointerStyle(.link)
+        .animation(.glass, value: hovering)
     }
 }
 

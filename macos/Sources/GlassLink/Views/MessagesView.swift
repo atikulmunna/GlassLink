@@ -1,10 +1,17 @@
 import SwiftUI
 
 struct MessagesView: View {
+    @Environment(AppModel.self) private var model
     var device: PhoneDevice
     @State private var selection: Int64?
     @State private var search = ""
     @State private var composing = false
+
+    private func openRequestedConversation() {
+        guard let id = model.conversationToOpen else { return }
+        model.conversationToOpen = nil
+        selection = id
+    }
 
     private var filtered: [Conversation] {
         guard !search.isEmpty else { return device.conversations }
@@ -30,6 +37,8 @@ struct MessagesView: View {
             }
         }
         .navigationTitle("Messages")
+        .onAppear(perform: openRequestedConversation)
+        .onChange(of: model.conversationToOpen) { openRequestedConversation() }
         .toolbar {
             ToolbarItem {
                 Button("New Message", systemImage: "square.and.pencil") { composing = true }

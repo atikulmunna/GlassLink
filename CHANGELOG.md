@@ -6,6 +6,10 @@
   crashed the app, which restarted and reconnected a second later, so notifications kept arriving
   on the Mac. That's fixed; and while you're disconnected the phone now also refuses every new
   connection, and closes any still open once it has stopped.
+- **It's clear when the phone is disconnected.** The device list shows a "GlassLink is
+  disconnected" card with Reconnect, the Mac's page says the same instead of "not reachable", and
+  the power button turns red instead of greying out (which looked disabled). All of them update
+  straight away, wherever you disconnect or reconnect.
 
 ## 0.2.10
 

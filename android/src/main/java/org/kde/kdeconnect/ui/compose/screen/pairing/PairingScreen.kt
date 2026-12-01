@@ -99,6 +99,16 @@ private fun PairingScreenContent(
             contentPadding = safeDrawingBottomPadding(),
             state = lazyListState
         ) {
+            // GlassLink: after Disconnect, say so first, with a way back.
+            item {
+                if (org.kde.kdeconnect.glasslink.rememberDisconnected()) {
+                    val context = androidx.compose.ui.platform.LocalContext.current
+                    org.kde.kdeconnect.glasslink.DisconnectedBanner(onReconnect = {
+                        org.kde.kdeconnect.glasslink.ConnectionSwitch.reconnect(context)
+                    })
+                }
+            }
+
             // Explanations
             item {
                 PairingExplanations(

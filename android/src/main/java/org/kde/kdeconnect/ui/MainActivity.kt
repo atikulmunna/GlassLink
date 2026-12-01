@@ -378,6 +378,8 @@ class MainActivity : AppCompatActivity(), OnSharedPreferenceChangeListener {
     }
 
     override fun onSharedPreferenceChanged(sharedPreferences: SharedPreferences, key: String?) {
+        // GlassLink: Disconnect/Reconnect from anywhere (notification shade included) updates the power button.
+        if (key == ConnectionSwitch.KEY_DISCONNECTED) invalidateOptionsMenu()
         if (DeviceHelper.KEY_DEVICE_NAME_PREFERENCE == key) {
             mNavViewDeviceName.text = DeviceHelper.getDeviceName(this)
             BackgroundService.ForceRefreshConnections(this) //Re-send our identity packet

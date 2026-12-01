@@ -20,6 +20,7 @@ import androidx.activity.OnBackPressedCallback
 import androidx.annotation.StringRes
 import androidx.annotation.UiThread
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.ViewCompositionStrategy
 import androidx.compose.ui.res.stringResource
 import androidx.core.content.getSystemService
@@ -243,6 +244,18 @@ class DeviceFragment : BaseFragment<ActivityDeviceBinding>() {
             setContent {
                 KdeTheme(context) {
                     val isRefreshing by viewModel.isRefreshing.collectAsStateWithLifecycle()
+                    var disconnectedByUser by androidx.compose.runtime.remember {
+                        androidx.compose.runtime.mutableStateOf(ConnectionSwitch.isDisconnected(requireContext()))
+                    }
+                    // Follow Disconnect/Reconnect made elsewhere (notification, power button) right away.
+                    androidx.compose.runtime.DisposableEffect(Unit) {
+                        val prefs = androidx.preference.PreferenceManager.getDefaultSharedPreferences(requireContext())
+                        val listener = android.content.SharedPreferences.OnSharedPreferenceChangeListener { p, key ->
+                            if (key == ConnectionSwitch.KEY_DISCONNECTED) disconnectedByUser = p.getBoolean(key, false)
+                        }
+                        prefs.registerOnSharedPreferenceChangeListener(listener)
+                        onDispose { prefs.unregisterOnSharedPreferenceChangeListener(listener) }
+                    }
                     val pairingErrorMessage by viewModel.pairingErrorMessage.collectAsStateWithLifecycle()
 
                     when (device.pairStatus) {
@@ -281,6 +294,13 @@ class DeviceFragment : BaseFragment<ActivityDeviceBinding>() {
                                     deviceName = device.name,
                                     deviceType = device.deviceType,
                                 )
+                            } else if (disconnectedByUser) {
+                                // GlassLink: say why it's unreachable, and offer to reconnect.
+                                org.kde.kdeconnect.glasslink.DisconnectedScreen(onReconnect = {
+                                    ConnectionSwitch.reconnect(requireContext())
+                                    disconnectedByUser = false
+                                    requireActivity().invalidateOptionsMenu()
+                                })
                             } else {
                                 DeviceErrorScreen(
                                     message = stringResource(id = R.string.unreachable_description),

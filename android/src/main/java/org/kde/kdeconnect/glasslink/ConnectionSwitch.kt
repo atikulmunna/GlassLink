@@ -33,7 +33,7 @@ import org.kde.kdeconnect_tp.R
 object ConnectionSwitch {
     const val ACTION_DISCONNECT = "org.kde.kdeconnect.glasslink.DISCONNECT"
     const val ACTION_RECONNECT = "org.kde.kdeconnect.glasslink.RECONNECT"
-    private const val KEY_DISCONNECTED = "glasslink_disconnected"
+    const val KEY_DISCONNECTED = "glasslink_disconnected"
     private const val NOTIFICATION_ID = 0x6C71
 
     fun isDisconnected(context: Context): Boolean =
@@ -74,13 +74,21 @@ object ConnectionSwitch {
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
         )
 
-    /** The power button in the top bar: Disconnect while connected, Reconnect (dimmed) while off. */
+    /**
+     * The power button in the top bar: Disconnect while connected; while off it turns red and
+     * reconnects. Never dimmed: a dimmed icon reads as disabled.
+     */
     fun addMenuItem(menu: Menu, activity: Activity) {
         if (menu.findItem(R.id.glasslink_power) != null) return
         val off = isDisconnected(activity)
         menu.add(Menu.NONE, R.id.glasslink_power, Menu.FIRST, if (off) R.string.glasslink_reconnect else R.string.glasslink_disconnect).apply {
             setIcon(R.drawable.glasslink_ic_power_24)
-            icon?.mutate()?.alpha = if (off) 110 else 255
+            if (off) {
+                icon?.mutate()?.setTint(
+                    com.google.android.material.color.MaterialColors.getColor(activity, androidx.appcompat.R.attr.colorError, android.graphics.Color.RED)
+                )
+            }
+            contentDescription = activity.getString(if (off) R.string.glasslink_reconnect else R.string.glasslink_disconnect)
             setShowAsAction(MenuItem.SHOW_AS_ACTION_ALWAYS)
             setOnMenuItemClickListener {
                 if (isDisconnected(activity)) {

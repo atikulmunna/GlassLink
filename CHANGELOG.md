@@ -2,10 +2,10 @@
 
 ## Unreleased
 
-- **Disconnect on the phone really disconnects.** A connection could slip through while the
-  phone was switching off (the Mac answering its last announcement) and stay open, so
-  notifications kept arriving on the Mac. While you're disconnected the phone now refuses every
-  new connection, and closes any that are still open once it has stopped.
+- **Disconnect on the phone really disconnects.** The Disconnect button (and the power button)
+  crashed the app, which restarted and reconnected a second later, so notifications kept arriving
+  on the Mac. That's fixed; and while you're disconnected the phone now also refuses every new
+  connection, and closes any still open once it has stopped.
 
 ## 0.2.10
 

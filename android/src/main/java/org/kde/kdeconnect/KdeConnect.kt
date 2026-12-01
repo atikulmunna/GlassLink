@@ -190,7 +190,7 @@ class KdeConnect : Application() {
             // a last announcement) used to stay open and keep forwarding notifications.
             if (org.kde.kdeconnect.glasslink.ConnectionSwitch.isDisconnected(this@KdeConnect)) {
                 Log.i("KdeConnect", "Refusing a link from ${link.deviceId}: disconnected by the user")
-                link.disconnect()
+                kotlin.concurrent.thread(name = "GlassLinkRefuse") { runCatching { link.disconnect() } }
                 return
             }
             var device = devices[link.deviceId]

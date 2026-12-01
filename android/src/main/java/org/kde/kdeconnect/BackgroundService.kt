@@ -258,7 +258,7 @@ class BackgroundService : Service() {
         // GlassLink: stopping the providers closes their listeners but not open links; after
         // Disconnect, close those too (one may have been made while the service was stopping).
         if (ConnectionSwitch.isDisconnected(this)) {
-            KdeConnect.getInstance().devices.values.forEach { it.disconnect() }
+            ConnectionSwitch.closeAllLinks() // off the main thread: closing a link is network I/O
         }
         KdeConnect.getInstance().removeDeviceListChangedCallback("BackgroundService")
         org.kde.kdeconnect.glasslink.Updater.stopBackgroundChecks()

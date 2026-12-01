@@ -13,6 +13,7 @@ import android.content.Intent
 import android.view.Menu
 import android.view.MenuItem
 import android.widget.Toast
+import kotlin.concurrent.thread
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.edit
@@ -40,16 +41,28 @@ object ConnectionSwitch {
 
     fun disconnect(context: Context) {
         val app = context.applicationContext
-        PreferenceManager.getDefaultSharedPreferences(app).edit { putBoolean(KEY_DISCONNECTED, true) }
+        // Saved synchronously: everything that could restart the connection checks it.
+        PreferenceManager.getDefaultSharedPreferences(app).edit(commit = true) { putBoolean(KEY_DISCONNECTED, true) }
         // Stop listening first, so the Mac can't connect straight back, then close the links.
         app.stopService(Intent(app, BackgroundService::class.java))
-        KdeConnect.getInstance().devices.values.forEach { it.disconnect() }
+        closeAllLinks()
         showDisconnectedNotification(app)
+    }
+
+    /**
+     * Closing a link sends TLS close_notify, which is network I/O: on the main thread (where
+     * notification actions and menu clicks run) Android kills the app for it, and the restart
+     * reconnected straight away. So close them on a background thread.
+     */
+    fun closeAllLinks() {
+        thread(name = "GlassLinkDisconnect") {
+            KdeConnect.getInstance().devices.values.forEach { runCatching { it.disconnect() } }
+        }
     }
 
     fun reconnect(context: Context) {
         val app = context.applicationContext
-        PreferenceManager.getDefaultSharedPreferences(app).edit { putBoolean(KEY_DISCONNECTED, false) }
+        PreferenceManager.getDefaultSharedPreferences(app).edit(commit = true) { putBoolean(KEY_DISCONNECTED, false) }
         NotificationManagerCompat.from(app).cancel(NOTIFICATION_ID)
         BackgroundService.ForceRefreshConnections(app)
     }

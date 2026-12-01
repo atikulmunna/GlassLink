@@ -2,9 +2,11 @@
 
 ## Unreleased
 
-- **Reconnecting is quick.** After Reconnect the phone announces itself a few times instead of
-  once (a single Wi-Fi broadcast can get lost), and while the phone is missing the Mac announces
-  itself at least every minute instead of backing off to every 5 minutes.
+- **Reconnecting is quick and reliable.** Each side now remembers where the other was last seen
+  and announces itself straight there as well as by broadcast: broadcasts get lost on some Wi-Fi
+  (mesh systems often drop them, and Android ignores them while the screen is off). After
+  Reconnect the phone announces itself a few times, and while the phone is missing the Mac
+  announces itself at least every minute instead of backing off to every 5 minutes.
 - **Disconnect on the phone really disconnects.** The Disconnect button (and the power button)
   crashed the app, which restarted and reconnected a second later, so notifications kept arriving
   on the Mac. That's fixed; and while you're disconnected the phone now also refuses every new

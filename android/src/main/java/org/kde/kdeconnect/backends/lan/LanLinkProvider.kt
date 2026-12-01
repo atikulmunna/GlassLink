@@ -522,6 +522,9 @@ class LanLinkProvider(private val context: Context) : BaseLinkProvider() {
             }
             updateCustomDevicesList()
             ipList.addAll(customDeviceAddresses)
+            // GlassLink: also straight to where each missing paired device was last seen, so a
+            // lost broadcast doesn't leave the phone unconnected until the Mac's next announcement.
+            ipList.addAll(org.kde.kdeconnect.glasslink.LastKnownHosts.ofMissingDevices(context).filter { it !in ipList })
             if (ipList.isNotEmpty()) {
                 sendUdpIdentityPacket(ipList, network)
             }

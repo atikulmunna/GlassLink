@@ -7,6 +7,14 @@ import Network
 enum Prefs {
     static let defaults = UserDefaults.standard
 
+    /// The last address each paired phone was reached at. Announcing straight to it gets through
+    /// when broadcasts don't (Android ignores broadcasts while its screen is off, and some mesh
+    /// Wi-Fi systems drop them between access points).
+    static var lastHosts: [String: String] {
+        get { defaults.dictionary(forKey: "lastHosts") as? [String: String] ?? [:] }
+        set { defaults.set(newValue, forKey: "lastHosts") }
+    }
+
     static var receiveClipboard: Bool { defaults.object(forKey: "receiveClipboard") as? Bool ?? true }
     static var sendClipboard: Bool { defaults.object(forKey: "sendClipboard") as? Bool ?? true }
     static var mirrorNotifications: Bool { defaults.object(forKey: "mirrorNotifications") as? Bool ?? true }
@@ -178,7 +186,7 @@ final class AppModel {
                 let pairedMissing = self.pairedDevices.contains { !$0.isConnected }
                 let nothingConnected = !self.devices.values.contains { $0.isConnected }
                 if pairedMissing || nothingConnected {
-                    self.provider?.broadcast()
+                    self.rediscover()
                     delay = min(delay * 2, 60)
                 } else {
                     delay = 15
@@ -241,6 +249,11 @@ final class AppModel {
     func rediscover() {
         provider?.customHosts = Prefs.customHosts
         provider?.broadcast()
+        // Also straight to where each missing paired phone was last seen.
+        let hosts = Prefs.lastHosts
+        for device in pairedDevices where !device.isConnected {
+            if let host = hosts[device.id] { provider?.announce(to: host) }
+        }
     }
 
     func rename(to name: String) {
@@ -302,6 +315,9 @@ final class AppModel {
         devices[link.deviceId] = device
         device.attach(link)
         if selectedDeviceId == nil, device.isPaired { selectedDeviceId = device.id }
+        if device.isPaired, let host = link.remoteHost, Prefs.lastHosts[device.id] != host {
+            Prefs.lastHosts[device.id] = host
+        }
     }
 
     func deviceDisconnected(_ device: PhoneDevice) {

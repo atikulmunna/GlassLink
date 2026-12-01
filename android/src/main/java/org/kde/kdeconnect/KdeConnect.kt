@@ -196,6 +196,11 @@ class KdeConnect : Application() {
             var device = devices[link.deviceId]
             if (device != null) {
                 device.addLink(link)
+                if (device.isPaired) {
+                    (link as? org.kde.kdeconnect.backends.lan.LanLink)?.remoteHost?.let {
+                        org.kde.kdeconnect.glasslink.LastKnownHosts.remember(this@KdeConnect, link.deviceId, it)
+                    }
+                }
             } else {
                 device = Device(this@KdeConnect, link)
                 devices[link.deviceId] = device

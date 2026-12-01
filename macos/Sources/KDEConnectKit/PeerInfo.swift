@@ -7,8 +7,44 @@ let lanLog = Logger(subsystem: "io.github.atikulmunna.glasslink", category: "lan
 let traceEnabled = ProcessInfo.processInfo.environment["GLASSLINK_TRACE"] != nil
 
 public func trace(_ message: @autoclosure () -> String) {
-    guard traceEnabled else { return }
-    FileHandle.standardError.write(Data(("[kdeconnect] " + message() + "\n").utf8))
+    guard traceEnabled || TraceFile.enabled else { return }
+    let line = "[kdeconnect] " + message() + "\n"
+    if traceEnabled { FileHandle.standardError.write(Data(line.utf8)) }
+    if TraceFile.enabled { TraceFile.append(line) }
+}
+
+/// For diagnosing a running copy (one not started from Terminal):
+/// `defaults write io.github.atikulmunna.glasslink traceToFile -bool YES`, then restart GlassLink;
+/// it writes ~/Library/Logs/GlassLink/GlassLink.log (kept under 2 MB).
+enum TraceFile {
+    static let enabled = UserDefaults.standard.bool(forKey: "traceToFile")
+    private static let queue = DispatchQueue(label: "glasslink.tracefile")
+    private static let url: URL = {
+        let dir = FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent("Library/Logs/GlassLink")
+        try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        return dir.appendingPathComponent("GlassLink.log")
+    }()
+    private static let stamp: DateFormatter = {
+        let f = DateFormatter()
+        f.dateFormat = "HH:mm:ss.SSS"
+        return f
+    }()
+
+    static func append(_ line: String) {
+        let text = "\(stamp.string(from: Date())) [\(ProcessInfo.processInfo.processIdentifier)] \(line)"
+        queue.async {
+            if let size = try? FileManager.default.attributesOfItem(atPath: url.path)[.size] as? Int, size > 2_000_000 {
+                try? FileManager.default.removeItem(at: url)
+            }
+            if let handle = try? FileHandle(forWritingTo: url) {
+                handle.seekToEndOfFile()
+                handle.write(Data(text.utf8))
+                try? handle.close()
+            } else {
+                try? Data(text.utf8).write(to: url)
+            }
+        }
+    }
 }
 
 /// What a peer said about itself in its (encrypted) identity packet.

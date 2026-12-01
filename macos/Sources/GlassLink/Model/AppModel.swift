@@ -168,8 +168,9 @@ final class AppModel {
         // while a paired phone is away (cheap: one small UDP packet per network).
         heartbeat = Task { [weak self] in
             // Android reconnects every time it hears a broadcast, even when already connected, so
-            // announce sparingly: 15 s, then doubling up to 5 min while a paired phone is missing.
-            // A phone that comes back announces itself anyway.
+            // announce only while a paired phone is missing: 15 s, doubling to at most a minute.
+            // (Up to 5 minutes made a phone that came back wait that long whenever its own single
+            // announcement got lost on Wi-Fi.)
             var delay = 15.0
             while !Task.isCancelled {
                 try? await Task.sleep(for: .seconds(delay))
@@ -178,7 +179,7 @@ final class AppModel {
                 let nothingConnected = !self.devices.values.contains { $0.isConnected }
                 if pairedMissing || nothingConnected {
                     self.provider?.broadcast()
-                    delay = min(delay * 2, 300)
+                    delay = min(delay * 2, 60)
                 } else {
                     delay = 15
                 }

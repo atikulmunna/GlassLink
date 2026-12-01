@@ -65,6 +65,12 @@ object ConnectionSwitch {
         PreferenceManager.getDefaultSharedPreferences(app).edit(commit = true) { putBoolean(KEY_DISCONNECTED, false) }
         NotificationManagerCompat.from(app).cancel(NOTIFICATION_ID)
         BackgroundService.ForceRefreshConnections(app)
+        // Wi-Fi broadcasts can get lost: announce again a few seconds later, so the Mac doesn't
+        // have to wait for its own next announcement to find the phone.
+        val handler = android.os.Handler(android.os.Looper.getMainLooper())
+        for (delay in longArrayOf(3_000, 8_000)) {
+            handler.postDelayed({ if (!isDisconnected(app)) BackgroundService.ForceRefreshConnections(app) }, delay)
+        }
     }
 
     fun pendingIntent(context: Context, action: String): PendingIntent =

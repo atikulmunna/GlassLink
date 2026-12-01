@@ -1,26 +1,19 @@
 # Changelog
 
-## Unreleased
+## 0.2.11
 
-- **Overview cards are clickable.** Click anywhere on the Messages or Notifications card to open
-  it, or on a conversation to open that conversation. Cards lift and get an accent outline under
-  the pointer and press in when clicked; "Open ›" and "Show All ›" turn the accent colour on hover.
-- **Reconnecting is quick and reliable.** Each side now remembers where the other was last seen
-  and announces itself straight there as well as by broadcast: broadcasts get lost on some Wi-Fi
-  (mesh systems often drop them, and Android ignores them while the screen is off). After
-  Reconnect the phone announces itself a few times, and while the phone is missing the Mac
-  announces itself at least every minute instead of backing off to every 5 minutes.
-- **Disconnect on the phone really disconnects.** The Disconnect button (and the power button)
-  crashed the app, which restarted and reconnected a second later, so notifications kept arriving
-  on the Mac. That's fixed; and while you're disconnected the phone now also refuses every new
-  connection, and closes any still open once it has stopped.
-- **A calmer phone app.** It opens on your Mac, always: the big Mac with one status line
-  (Connected over Wi-Fi, Looking for it…, or Disconnected) and one next step: the quick actions,
-  a Wi-Fi hint with Try again, or a big Reconnect button. The device list, now just for adding
-  devices, drops empty sections, "No devices" lines and repeated explanations, and shows a slim
-  bar with Reconnect after Disconnect. The power button turns red while disconnected instead of
-  greying out (which looked disabled), and everything updates straight away wherever you
-  disconnect or reconnect.
+**Downloads:** `GlassLink-0.2.11.dmg` for macOS 26 or later (Apple silicon and Intel), and
+`GlassLink-0.2.11.apk` for Android 6.0 or later. Check them against `SHA256SUMS`. On 0.2.3 or
+later, both apps offer this update themselves.
+
+- **A cleaner phone app.** It opens on your Mac with one clear status (connected, looking for it,
+  or disconnected) and one next step. The device list no longer shows empty sections.
+- **Disconnect works.** It used to crash the app, which then reconnected a second later.
+  Disconnect now stays disconnected, and the power button turns red instead of looking disabled.
+- **Faster reconnecting.** The phone and Mac now find each other within seconds, even on Wi-Fi
+  that drops broadcasts (such as mesh systems).
+- **Clickable Overview cards on the Mac.** Click the Messages or Notifications card, or one
+  conversation, to open it. The cards and links react on hover.
 
 ## 0.2.10
 

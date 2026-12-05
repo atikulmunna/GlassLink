@@ -160,20 +160,23 @@ object Updater {
         prefs.edit { putString(KEY_ANNOUNCED, release.version) }
     }
 
-    /** "Check for updates" in Settings: always answers. */
-    fun checkNow(activity: AppCompatActivity, onResult: (String) -> Unit = {}) {
+    /**
+     * "Check for updates": always answers. [onResult] gets the outcome, and whether the update
+     * dialog is showing it already (then callers shouldn't announce it again, e.g. in a toast).
+     */
+    fun checkNow(activity: AppCompatActivity, onResult: (message: String, dialogShown: Boolean) -> Unit = { _, _ -> }) {
         activity.lifecycleScope.launch {
             val result = runCatching { newerRelease() }
             PreferenceManager.getDefaultSharedPreferences(activity).edit { putLong(KEY_LAST_CHECK, System.currentTimeMillis()) }
             val release = result.getOrNull()
             when {
-                result.exceptionOrNull() is RateLimited -> onResult(activity.getString(R.string.glasslink_update_rate_limited))
-                result.isFailure -> onResult(activity.getString(R.string.glasslink_update_failed_check))
-                release == null -> onResult(activity.getString(R.string.glasslink_update_none, currentVersion))
+                result.exceptionOrNull() is RateLimited -> onResult(activity.getString(R.string.glasslink_update_rate_limited), false)
+                result.isFailure -> onResult(activity.getString(R.string.glasslink_update_failed_check), false)
+                release == null -> onResult(activity.getString(R.string.glasslink_update_none, currentVersion), false)
                 else -> {
-                    onResult(activity.getString(R.string.glasslink_update_available_short, release.version))
+                    onResult(activity.getString(R.string.glasslink_update_available_short, release.version), true)
                     remember(activity, release)
-                    showReminder(activity)
+                    // One announcement at a time: the dialog now, the reminder bar only if it's put off.
                     offer(activity, release)
                 }
             }
@@ -216,7 +219,8 @@ object Updater {
             .setTitle(activity.getString(R.string.glasslink_update_available, release.version))
             .setMessage(activity.getString(R.string.glasslink_update_you_have, currentVersion) + "\n\n" + summary(release.notes))
             .setPositiveButton(R.string.glasslink_update_install) { _, _ -> install(activity, release) }
-            .setNegativeButton(R.string.glasslink_update_later, null)
+            .setNegativeButton(R.string.glasslink_update_later) { _, _ -> showReminder(activity) }
+            .setOnCancelListener { showReminder(activity) }
             .show()
     }
 

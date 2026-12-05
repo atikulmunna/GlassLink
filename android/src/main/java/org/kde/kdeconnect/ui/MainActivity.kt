@@ -157,7 +157,9 @@ class MainActivity : AppCompatActivity(), OnSharedPreferenceChangeListener {
             if (menuItem.itemId == MENU_ENTRY_UPDATES) {
                 mDrawerLayout?.closeDrawer(mNavigationView)
                 Toast.makeText(this, R.string.glasslink_update_checking, Toast.LENGTH_SHORT).show()
-                Updater.checkNow(this) { result -> Toast.makeText(this, result, Toast.LENGTH_LONG).show() }
+                Updater.checkNow(this) { result, dialogShown ->
+                    if (!dialogShown) Toast.makeText(this, result, Toast.LENGTH_LONG).show()
+                }
                 return@setNavigationItemSelectedListener false
             }
             mCurrentMenuEntry = menuItem.itemId

@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- **Update prompts are calmer.** "Check for updates" shows one dialog on a solid background,
+  and the reminder bar appears only if you choose Later.
+
 ## 0.2.13
 
 **Downloads:** `GlassLink-0.2.13.dmg` for macOS 26 or later (Apple silicon and Intel), and

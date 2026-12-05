@@ -260,7 +260,7 @@ class SettingsFragment : PreferenceFragmentCompat() {
         setOnPreferenceClickListener {
             val activity = activity as? androidx.appcompat.app.AppCompatActivity ?: return@setOnPreferenceClickListener true
             summary = context.getString(R.string.glasslink_update_checking)
-            Updater.checkNow(activity) { result -> summary = result }
+            Updater.checkNow(activity) { result, _ -> summary = result }
             true
         }
     }

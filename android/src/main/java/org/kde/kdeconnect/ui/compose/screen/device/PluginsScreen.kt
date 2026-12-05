@@ -22,6 +22,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.material3.ripple
 import kotlinx.coroutines.launch
@@ -196,14 +197,15 @@ private fun PluginButtons(
         modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp)
     ) {
         featured.chunked(2).forEach { row ->
-            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            // Equal heights, whatever each hint's length.
+            Row(horizontalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.height(androidx.compose.foundation.layout.IntrinsicSize.Min)) {
                 row.forEach { button ->
                     val hint = when (button.iconRes) {
                         R.drawable.glasslink_sym_share -> stringResource(R.string.glasslink_send_files_hint)
                         R.drawable.glasslink_sym_mirror -> stringResource(R.string.glasslink_mirror_hint)
                         else -> null
                     }
-                    LargeTile(button, hint, index++, appeared, Modifier.weight(1f)) { onButtonClick(button) }
+                    LargeTile(button, hint, index++, appeared, Modifier.weight(1f).fillMaxHeight()) { onButtonClick(button) }
                 }
             }
         }
@@ -321,7 +323,7 @@ private fun IconBadge(iconRes: Int, size: androidx.compose.ui.unit.Dp, iconSize:
 
 @Composable
 private fun LargeTile(button: Plugin.PluginUiButton, hint: String?, index: Int, appeared: Boolean, modifier: Modifier, onClick: () -> Unit) {
-    GlassTile(corner = 26.dp, index = index, appeared = appeared, label = button.name, onClick = onClick, modifier = modifier) { tap ->
+    GlassTile(corner = TILE_CORNER, index = index, appeared = appeared, label = button.name, onClick = onClick, modifier = modifier) { tap ->
         Column(Modifier.fillMaxWidth().padding(16.dp)) {
             IconBadge(button.iconRes, 42.dp, 22.dp, tap)
             Spacer(Modifier.height(14.dp))
@@ -338,7 +340,6 @@ private fun LargeTile(button: Plugin.PluginUiButton, hint: String?, index: Int, 
                     text = hint,
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    minLines = 2,
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
                 )
@@ -349,9 +350,9 @@ private fun LargeTile(button: Plugin.PluginUiButton, hint: String?, index: Int, 
 
 @Composable
 private fun SmallTile(button: Plugin.PluginUiButton, index: Int, appeared: Boolean, modifier: Modifier, onClick: () -> Unit) {
-    GlassTile(corner = 24.dp, index = index, appeared = appeared, label = button.name, onClick = onClick, modifier = modifier) { tap ->
+    GlassTile(corner = TILE_CORNER, index = index, appeared = appeared, label = button.name, onClick = onClick, modifier = modifier) { tap ->
         Column(
-            Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 14.dp),
+            Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 16.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             IconBadge(button.iconRes, 40.dp, 20.dp, tap)
@@ -368,7 +369,10 @@ private fun SmallTile(button: Plugin.PluginUiButton, index: Int, appeared: Boole
     }
 }
 
-/** The clipboard pair as one capsule split down the middle: get on the left, send on the right. */
+/** One corner radius for every tile, so the grid's edges line up. */
+private val TILE_CORNER = 24.dp
+
+/** The clipboard pair as one tile split down the middle: copy from the Mac, copy to it. */
 @Composable
 private fun ClipboardCapsule(
     get: Plugin.PluginUiButton,
@@ -383,23 +387,23 @@ private fun ClipboardCapsule(
         verticalAlignment = Alignment.CenterVertically,
         modifier = Modifier
             .fillMaxWidth()
-            .height(68.dp)
+            .height(64.dp)
             .entrance(enter, index)
-            .liquidGlass(34.dp, dark),
+            .liquidGlass(TILE_CORNER, dark),
     ) {
-        CapsuleHalf(get, Modifier.weight(1f)) { onButtonClick(get) }
+        CapsuleHalf(get, stringResource(R.string.glasslink_copy_from_mac), Modifier.weight(1f)) { onButtonClick(get) }
         Box(
             Modifier
                 .width(1.dp)
-                .height(32.dp)
+                .height(28.dp)
                 .background(MaterialTheme.colorScheme.onSurface.copy(alpha = 0.12f))
         )
-        CapsuleHalf(send, Modifier.weight(1f)) { onButtonClick(send) }
+        CapsuleHalf(send, stringResource(R.string.glasslink_copy_to_mac), Modifier.weight(1f)) { onButtonClick(send) }
     }
 }
 
 @Composable
-private fun CapsuleHalf(button: Plugin.PluginUiButton, modifier: Modifier, onClick: () -> Unit) {
+private fun CapsuleHalf(button: Plugin.PluginUiButton, label: String, modifier: Modifier, onClick: () -> Unit) {
     val scheme = MaterialTheme.colorScheme
     val dark = org.kde.kdeconnect.ui.compose.glass.LiquidGlass.isDark()
     val interaction = remember { MutableInteractionSource() }
@@ -409,11 +413,11 @@ private fun CapsuleHalf(button: Plugin.PluginUiButton, modifier: Modifier, onCli
     val scope = rememberCoroutineScope()
     Row(
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(10.dp),
+        horizontalArrangement = Arrangement.spacedBy(10.dp, Alignment.CenterHorizontally),
         modifier = modifier
             .fillMaxSize()
             .padding(4.dp)
-            .clip(RoundedCornerShape(30.dp))
+            .clip(RoundedCornerShape(TILE_CORNER - 4.dp))
             .clickable(interactionSource = interaction, indication = ripple(color = if (dark) Color.White else scheme.primary)) {
                 tap.play(scope, onClick)
             }
@@ -422,15 +426,18 @@ private fun CapsuleHalf(button: Plugin.PluginUiButton, modifier: Modifier, onCli
                 scaleX = s
                 scaleY = s
             }
-            .padding(horizontal = 10.dp)
-            .semantics(mergeDescendants = true) { role = Role.Button },
+            .padding(horizontal = 8.dp)
+            .semantics(mergeDescendants = true) {
+                role = Role.Button
+                contentDescription = button.name
+            },
     ) {
         IconBadge(button.iconRes, 36.dp, 18.dp, tap)
         Text(
-            text = button.name,
+            text = label,
             style = MaterialTheme.typography.labelLarge,
             color = scheme.onSurface,
-            maxLines = 2,
+            maxLines = 1,
             overflow = TextOverflow.Ellipsis,
         )
     }

@@ -10,6 +10,7 @@ import org.kde.kdeconnect.ui.compose.glass.liquidGlass
 import android.content.SharedPreferences
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.graphics.graphicsLayer
@@ -64,12 +65,17 @@ fun MacHome(
     onReconnect: () -> Unit,
     onTryAgain: () -> Unit,
 ) {
+    // Centred on the screen, like the connected page's Mac, rather than pinned to the top.
+    androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxSize()) {
+    val viewport = maxHeight
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = androidx.compose.foundation.layout.Arrangement.Center,
         modifier = Modifier
-            .fillMaxSize()
+            .fillMaxWidth()
             .verticalScroll(androidx.compose.foundation.rememberScrollState())
-            .padding(top = 12.dp, bottom = 24.dp),
+            .heightIn(min = viewport)
+            .padding(top = 12.dp, bottom = 48.dp),
     ) {
         org.kde.kdeconnect.ui.compose.screen.device.GlassLinkHero(
             deviceName = deviceName,
@@ -80,8 +86,7 @@ fun MacHome(
         )
         Spacer(Modifier.height(28.dp))
         if (disconnected) {
-            // A prominent Liquid Glass button: the accent colour with a light-catching rim.
-            // A drop of glass in the accent colour.
+            // The one next step: a soft glass button in the accent colour.
             val interaction = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
             val pressed by interaction.collectIsPressedAsState()
             val squash by androidx.compose.animation.core.animateFloatAsState(
@@ -115,6 +120,7 @@ fun MacHome(
             Spacer(Modifier.height(8.dp))
             androidx.compose.material3.TextButton(onClick = onTryAgain) { Text(stringResource(R.string.glasslink_try_again)) }
         }
+    }
     }
 }
 

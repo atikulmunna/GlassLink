@@ -34,7 +34,7 @@ SPDX-License-Identifier: GPL-2.0-only OR GPL-3.0-only OR LicenseRef-KDE-Accepted
 
     <com.google.android.material.navigation.NavigationView
         android:id="@+id/navigation_drawer"
-        android:layout_width="280dp"
+        android:layout_width="268dp"
         android:layout_height="wrap_content"
         android:layout_gravity="start|top"
         android:background="@drawable/glasslink_glass_drawer"
@@ -43,11 +43,11 @@ SPDX-License-Identifier: GPL-2.0-only OR GPL-3.0-only OR LicenseRef-KDE-Accepted
         app:insetForeground="@android:color/transparent"
         app:itemIconTint="@color/gl_nav_item_icon"
         app:itemTextColor="@color/gl_nav_item_text"
-        app:itemHorizontalPadding="34dp"
-        app:subheaderInsetStart="34dp"
+        app:itemHorizontalPadding="22dp"
+        app:subheaderInsetStart="22dp"
         app:subheaderColor="?attr/colorPrimary"
-        app:dividerInsetStart="34dp"
-        app:dividerInsetEnd="44dp"
+        app:dividerInsetStart="8dp"
+        app:dividerInsetEnd="8dp"
         app:headerLayout="@layout/nav_header"/>
 
 </androidx.drawerlayout.widget.DrawerLayout>

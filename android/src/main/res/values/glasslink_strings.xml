@@ -75,6 +75,8 @@
     <string name="glasslink_author_role">Modernized for macOS</string>
     <string name="glasslink_kde_authors">KDE Authors</string>
     <string name="glasslink_open_source_licenses">Open-source licenses</string>
-    <string name="glasslink_send_files_hint">Photos, videos and documents</string>
-    <string name="glasslink_mirror_hint">Show this phone on your Mac</string>
+    <string name="glasslink_send_files_hint">Photos, videos, any file</string>
+    <string name="glasslink_mirror_hint">Your phone on the Mac</string>
+    <string name="glasslink_copy_from_mac">Copy from Mac</string>
+    <string name="glasslink_copy_to_mac">Copy to Mac</string>
 </resources>

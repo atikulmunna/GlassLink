@@ -228,7 +228,8 @@ class DeviceFragment : BaseFragment<ActivityDeviceBinding>() {
         val device = device ?: return
 
         // The other device can be renamed while this screen is open; keep the title current.
-        setActionBarTitle(device.name)
+        // GlassLink: once paired, the name is shown under the Mac, so the top bar stays clear.
+        setActionBarTitle(if (device.isPaired) "" else device.name)
 
         //Once in-app, there is no point in keep displaying the notification if any
         device.hidePairingNotification()

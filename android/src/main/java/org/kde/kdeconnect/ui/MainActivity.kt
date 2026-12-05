@@ -118,10 +118,9 @@ class MainActivity : AppCompatActivity(), OnSharedPreferenceChangeListener {
             mNavigationView.getHeaderView(0)?.updatePadding(
                 top = insets.getInsets(WindowInsetsCompat.Type.statusBars()).top
             )
-            org.kde.kdeconnect.glasslink.GlassDrawer.applyInsets(
+            org.kde.kdeconnect.glasslink.GlassDrawer.placeBelowToolbar(
                 mNavigationView,
-                top = insets.getInsets(WindowInsetsCompat.Type.statusBars()).top,
-                bottom = insets.getInsets(WindowInsetsCompat.Type.navigationBars()).bottom,
+                statusBarTop = insets.getInsets(WindowInsetsCompat.Type.statusBars()).top,
             )
             insets
         }
@@ -314,15 +313,15 @@ class MainActivity : AppCompatActivity(), OnSharedPreferenceChangeListener {
             }
         }
         val addDeviceItem = devicesMenu.add(Menu.FIRST, MENU_ENTRY_ADD_DEVICE, 1000, R.string.pair_new_device)
-        addDeviceItem.setIcon(R.drawable.ic_action_content_add_circle_outline_32dp)
+        addDeviceItem.setIcon(R.drawable.glasslink_sym_add_circle)
         addDeviceItem.isCheckable = true
         val settingsItem = menu.add(Menu.FIRST, MENU_ENTRY_SETTINGS, 1000, R.string.settings)
-        settingsItem.setIcon(R.drawable.ic_settings_white_32dp)
+        settingsItem.setIcon(R.drawable.glasslink_sym_settings)
         settingsItem.isCheckable = true
         val updatesItem = menu.add(Menu.FIRST, MENU_ENTRY_UPDATES, 1000, R.string.glasslink_update_check)
-        updatesItem.setIcon(R.drawable.glasslink_ic_update_24)
+        updatesItem.setIcon(R.drawable.glasslink_sym_download)
         val aboutItem = menu.add(Menu.FIRST, MENU_ENTRY_ABOUT, 1000, R.string.about)
-        aboutItem.setIcon(R.drawable.ic_baseline_info_24)
+        aboutItem.setIcon(R.drawable.glasslink_sym_info)
         aboutItem.isCheckable = true
 
         //Ids might have changed

@@ -16,6 +16,8 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -29,7 +31,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.material3.ElevatedCard
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -54,6 +55,7 @@ import org.kde.kdeconnect.ui.about.AboutData
 import org.kde.kdeconnect.ui.about.AboutPerson
 import org.kde.kdeconnect.ui.about.applicationAboutData
 import org.kde.kdeconnect.ui.compose.KdeTheme
+import androidx.compose.ui.draw.clip
 import org.kde.kdeconnect.ui.compose.components.KdeThemePreviews
 import org.kde.kdeconnect_tp.R
 
@@ -70,43 +72,64 @@ fun AboutScreen(
 ) {
     val bottomPadding = safeDrawingBottomPadding()
 
-    LazyColumn(
-        modifier = Modifier.fillMaxSize(),
-        verticalArrangement = Arrangement.spacedBy(16.dp),
-        contentPadding = PaddingValues(
-            start = 16.dp,
-            end = 16.dp,
-            top = 16.dp,
-            bottom = bottomPadding.calculateBottomPadding() + 16.dp
-        )
+    // GlassLink: no cards. The text floats on the backdrop, so every colour is set from the theme
+    // (outside a card, text would otherwise default to black).
+    androidx.compose.runtime.CompositionLocalProvider(
+        androidx.compose.material3.LocalContentColor provides MaterialTheme.colorScheme.onSurface
     ) {
-        item {
-            AppInfoCard(
-                aboutData = aboutData,
-                onEasterEggTriggered = onEasterEggTriggered
+        LazyColumn(
+            modifier = Modifier.fillMaxSize(),
+            verticalArrangement = Arrangement.spacedBy(32.dp),
+            contentPadding = PaddingValues(
+                start = 24.dp,
+                end = 24.dp,
+                top = 24.dp,
+                bottom = bottomPadding.calculateBottomPadding() + 16.dp
             )
-        }
+        ) {
+            item {
+                AppHeader(
+                    aboutData = aboutData,
+                    onEasterEggTriggered = onEasterEggTriggered
+                )
+            }
 
-        item {
-            ActionButtons(
-                aboutData = aboutData,
-                onReportBugClicked = onReportBugClicked,
-                onDonateClicked = onDonateClicked,
-                onSourceCodeClicked = onSourceCodeClicked,
-                onLicensesClicked = onLicensesClicked,
-                onAboutKdeClicked = onAboutKdeClicked,
-                onWebsiteClicked = onWebsiteClicked
-            )
-        }
+            // No row of KDE links (report bug, donate, …); the author first, then KDE's.
+            aboutData.mainAuthor?.let { author ->
+                item { MainAuthorSection(author = author) }
+            }
 
-        item {
-            AuthorsCard(aboutData = aboutData)
+            item {
+                AuthorsSection(aboutData = aboutData)
+            }
+
+            // The GPL asks interactive programs to show their licence notices, so keep one quiet link.
+            item {
+                Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+                    androidx.compose.material3.TextButton(onClick = onLicensesClicked) {
+                        Text(stringResource(R.string.glasslink_open_source_licenses), style = MaterialTheme.typography.labelLarge)
+                    }
+                }
+            }
         }
     }
 }
 
+/** A section's heading: small, in the accent colour. */
 @Composable
-private fun AppInfoCard(
+private fun SectionHeading(text: String) {
+    Text(
+        text = text,
+        style = MaterialTheme.typography.titleSmall,
+        fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold,
+        color = MaterialTheme.colorScheme.primary,
+        modifier = Modifier.padding(bottom = 12.dp)
+    )
+}
+
+/** The app's icon, name and version, centred. Tapping copies the version. */
+@Composable
+private fun AppHeader(
     aboutData: AboutData,
     onEasterEggTriggered: () -> Unit
 ) {
@@ -114,53 +137,90 @@ private fun AppInfoCard(
     var firstTapMillis by remember { mutableStateOf<Long?>(null) }
     val context = LocalContext.current
 
-    ElevatedCard(
-        modifier = Modifier.fillMaxWidth(),
-        onClick = {
-            val clipboard = context.getSystemService<ClipboardManager>()!!
-            clipboard.setPrimaryClip(ClipData.newPlainText("Version", aboutData.versionName))
-            Toast.makeText(context, R.string.clipboard_toast, Toast.LENGTH_SHORT).show()
+    Column(
+        horizontalAlignment = Alignment.CenterHorizontally,
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(28.dp))
+            .clickable {
+                val clipboard = context.getSystemService<ClipboardManager>()!!
+                clipboard.setPrimaryClip(ClipData.newPlainText("Version", aboutData.versionName))
+                Toast.makeText(context, R.string.clipboard_toast, Toast.LENGTH_SHORT).show()
 
-            val currentMillis = SystemClock.elapsedRealtime()
-            if (firstTapMillis == null) {
-                firstTapMillis = currentMillis
-            }
-
-            tapCount++
-
-            if (tapCount == 3) {
-                if (currentMillis - firstTapMillis!! <= 500) {
-                    onEasterEggTriggered()
+                val currentMillis = SystemClock.elapsedRealtime()
+                if (firstTapMillis == null) {
+                    firstTapMillis = currentMillis
                 }
-                tapCount = 0
-                firstTapMillis = null
-            } else if (currentMillis - firstTapMillis!! > 500) {
-                tapCount = 1
-                firstTapMillis = currentMillis
+
+                tapCount++
+
+                if (tapCount == 3) {
+                    if (currentMillis - firstTapMillis!! <= 500) {
+                        onEasterEggTriggered()
+                    }
+                    tapCount = 0
+                    firstTapMillis = null
+                } else if (currentMillis - firstTapMillis!! > 500) {
+                    tapCount = 1
+                    firstTapMillis = currentMillis
+                }
             }
-        }
+            .padding(vertical = 16.dp)
     ) {
-        Row(
+        Image(
+            painter = painterResource(id = aboutData.icon),
+            contentDescription = null,
+            modifier = Modifier.size(84.dp)
+        )
+        Spacer(modifier = Modifier.height(14.dp))
+        Text(
+            text = stringResource(aboutData.name),
+            style = MaterialTheme.typography.headlineSmall,
+            color = MaterialTheme.colorScheme.onSurface
+        )
+        Text(
+            text = stringResource(id = R.string.version, aboutData.versionName),
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+    }
+}
+
+/** GlassLink's author, in a section of its own; the name opens their site. */
+@Composable
+private fun MainAuthorSection(author: AboutPerson) {
+    val context = LocalContext.current
+    Column(modifier = Modifier.fillMaxWidth()) {
+        SectionHeading(stringResource(id = R.string.glasslink_author))
+        Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(16.dp),
-            verticalAlignment = Alignment.Top
+                .clip(RoundedCornerShape(16.dp))
+                .clickable(enabled = author.webAddress != null) {
+                    author.webAddress?.let {
+                        context.startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse(it)))
+                    }
+                }
+                .padding(vertical = 4.dp)
         ) {
-            Image(
-                painter = painterResource(id = aboutData.icon),
-                contentDescription = null,
-                modifier = Modifier.size(52.dp)
-            )
-
-            Column(
-                modifier = Modifier.align(Alignment.CenterVertically)
-            ) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(
-                    text = stringResource(aboutData.name),
-                    style = MaterialTheme.typography.titleLarge
+                    text = author.name,
+                    style = MaterialTheme.typography.titleLarge,
+                    color = MaterialTheme.colorScheme.onSurface,
                 )
+                if (author.webAddress != null) {
+                    Icon(
+                        painter = painterResource(id = R.drawable.ic_arrow_outward_24),
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.padding(start = 6.dp).size(18.dp)
+                    )
+                }
+            }
+            if (author.task != null) {
                 Text(
-                    text = stringResource(id = R.string.version, aboutData.versionName),
+                    text = stringResource(id = author.task),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -169,154 +229,20 @@ private fun AppInfoCard(
     }
 }
 
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun ActionButtons(
-    aboutData: AboutData,
-    onReportBugClicked: () -> Unit,
-    onDonateClicked: () -> Unit,
-    onSourceCodeClicked: () -> Unit,
-    onLicensesClicked: () -> Unit,
-    onAboutKdeClicked: () -> Unit,
-    onWebsiteClicked: () -> Unit
-) {
-    val buttons = remember(aboutData) {
-        val list = mutableListOf<@Composable () -> Unit>()
-        if (aboutData.bugURL != null) {
-            list.add {
-                ActionIconTextButton(
-                    textRes = R.string.report_bug,
-                    iconRes = R.drawable.ic_baseline_bug_report_24,
-                    onClick = onReportBugClicked
-                )
-            }
+private fun AuthorsSection(aboutData: AboutData) {
+    Column(modifier = Modifier.fillMaxWidth()) {
+        SectionHeading(stringResource(id = R.string.glasslink_kde_authors))
+        aboutData.authors.forEach { author ->
+            AuthorItemRow(author = author)
         }
-        if (aboutData.donateURL != null) {
-            list.add {
-                ActionIconTextButton(
-                    textRes = R.string.donate,
-                    iconRes = R.drawable.ic_baseline_attach_money_24,
-                    onClick = onDonateClicked
-                )
-            }
-        }
-        if (aboutData.sourceCodeURL != null) {
-            list.add {
-                ActionIconTextButton(
-                    textRes = R.string.source_code,
-                    iconRes = R.drawable.ic_baseline_code_24,
-                    onClick = onSourceCodeClicked
-                )
-            }
-        }
-
-        list.add {
-            ActionIconTextButton(
-                textRes = R.string.licenses,
-                iconRes = R.drawable.ic_baseline_gavel_24,
-                onClick = onLicensesClicked
-            )
-        }
-        list.add {
-            ActionIconTextButton(
-                textRes = R.string.about_kde,
-                iconRes = R.drawable.ic_kde_24dp,
-                onClick = onAboutKdeClicked
-            )
-        }
-
-        if (aboutData.websiteURL != null) {
-            list.add {
-                ActionIconTextButton(
-                    textRes = R.string.website,
-                    iconRes = R.drawable.ic_baseline_web_24,
-                    onClick = onWebsiteClicked
-                )
-            }
-        }
-        list
-    }
-
-    BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
-        val buttonWidth = 84.dp
-        val totalNeededWidth = buttonWidth.times(buttons.size)
-
-        val maxItemsInRow = if (totalNeededWidth <= this.maxWidth) buttons.size else 3
-
-        FlowRow(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceEvenly,
-            maxItemsInEachRow = maxItemsInRow
-        ) {
-            buttons.forEach { button -> button() }
-        }
-    }
-}
-
-@Composable
-private fun ActionIconTextButton(
-    @StringRes textRes: Int,
-    @DrawableRes iconRes: Int,
-    onClick: () -> Unit
-) {
-    val interactionSource = remember { MutableInteractionSource() }
-
-    Column(
-        modifier = Modifier
-            .size(84.dp)
-            .clickable(
-                interactionSource = interactionSource,
-                indication = ripple(
-                    color = MaterialTheme.colorScheme.onBackground,
-                    bounded = false
-                ),
-                onClick = onClick
-            ),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.Center
-    ) {
-        Icon(
-            painter = painterResource(id = iconRes),
-            contentDescription = null,
-            tint = MaterialTheme.colorScheme.onBackground,
-            modifier = Modifier.size(24.dp)
-        )
-        Spacer(modifier = Modifier.height(8.dp))
-        Text(
-            text = stringResource(id = textRes),
-            style = MaterialTheme.typography.labelMedium,
-            color = MaterialTheme.colorScheme.onBackground,
-            textAlign = TextAlign.Center
-        )
-    }
-}
-
-@Composable
-private fun AuthorsCard(aboutData: AboutData) {
-    ElevatedCard(modifier = Modifier.fillMaxWidth()) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(16.dp)
-        ) {
+        aboutData.authorsFooterText?.let { footerResId ->
+            Spacer(modifier = Modifier.height(8.dp))
             Text(
-                text = stringResource(id = R.string.authors),
-                style = MaterialTheme.typography.titleLarge
+                text = stringResource(id = footerResId),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
             )
-            Spacer(modifier = Modifier.height(16.dp))
-
-            aboutData.authors.forEach { author ->
-                AuthorItemRow(author = author)
-            }
-
-            aboutData.authorsFooterText?.let { footerResId ->
-                Spacer(modifier = Modifier.height(8.dp))
-                Text(
-                    text = stringResource(id = footerResId),
-                    style = MaterialTheme.typography.bodyMedium,
-                    modifier = Modifier.padding(start = 4.dp)
-                )
-            }
         }
     }
 }
@@ -326,11 +252,12 @@ private fun AuthorItemRow(author: AboutPerson) {
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(vertical = 8.dp)
+            .padding(vertical = 7.dp)
     ) {
         Text(
             text = author.name,
-            style = MaterialTheme.typography.bodyLarge
+            style = MaterialTheme.typography.bodyLarge,
+            color = MaterialTheme.colorScheme.onSurface
         )
         if (author.task != null) {
             Text(

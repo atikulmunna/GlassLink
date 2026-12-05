@@ -21,6 +21,7 @@ val applicationAboutData = AboutData(
         sourceCodeURL = "https://invent.kde.org/network/kdeconnect-android/",
         donateURL = "https://kde.org/community/donations/?app=kdeconnect-android",
         authorsFooterText = R.string.everyone_else,
+        mainAuthor = AboutPerson("Atikul Munna", R.string.glasslink_author_role, webAddress = "https://aimunna.me"),
         authors = listOf(
             // Have you made some contributions and think your name should be here? Open a MR to add yourself to the list :)
             AboutPerson("Albert Vaca Cintora", R.string.maintainer_and_developer, "albertvaka+kde@gmail.com"),

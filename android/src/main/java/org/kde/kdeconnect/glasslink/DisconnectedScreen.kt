@@ -5,9 +5,16 @@
  */
 package org.kde.kdeconnect.glasslink
 
+import org.kde.kdeconnect.ui.compose.glass.liquidGlass
+
 import android.content.SharedPreferences
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.verticalScroll
@@ -73,10 +80,30 @@ fun MacHome(
         )
         Spacer(Modifier.height(28.dp))
         if (disconnected) {
-            Button(
-                onClick = onReconnect,
-                modifier = Modifier.padding(horizontal = 32.dp).fillMaxWidth().height(52.dp),
-            ) { Text(stringResource(R.string.glasslink_reconnect), style = MaterialTheme.typography.titleMedium) }
+            // A prominent Liquid Glass button: the accent colour with a light-catching rim.
+            // A drop of glass in the accent colour.
+            val interaction = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
+            val pressed by interaction.collectIsPressedAsState()
+            val squash by androidx.compose.animation.core.animateFloatAsState(
+                if (pressed) 0.95f else 1f,
+                androidx.compose.animation.core.spring(dampingRatio = 0.4f, stiffness = androidx.compose.animation.core.Spring.StiffnessMedium),
+                label = "squash",
+            )
+            Box(
+                contentAlignment = Alignment.Center,
+                modifier = Modifier
+                    .padding(horizontal = 32.dp)
+                    .fillMaxWidth()
+                    .height(56.dp)
+                    .graphicsLayer { scaleX = squash; scaleY = squash }
+                    .liquidGlass(28.dp, org.kde.kdeconnect.ui.compose.glass.LiquidGlass.isDark(), pressed,
+                        tint = MaterialTheme.colorScheme.primary.copy(alpha = if (pressed) 0.8f else 0.92f))
+                    .clickable(interactionSource = interaction, indication = null, onClick = onReconnect)
+                    .semantics { role = androidx.compose.ui.semantics.Role.Button },
+            ) {
+                Text(stringResource(R.string.glasslink_reconnect), style = MaterialTheme.typography.titleMedium,
+                    color = MaterialTheme.colorScheme.onPrimary)
+            }
         } else {
             Text(
                 stringResource(R.string.glasslink_searching_hint),
@@ -115,8 +142,7 @@ fun DisconnectedBanner(onReconnect: () -> Unit) {
         modifier = Modifier
             .fillMaxWidth()
             .padding(vertical = 8.dp)
-            .clip(RoundedCornerShape(16.dp))
-            .background(MaterialTheme.colorScheme.surfaceContainerHigh)
+            .liquidGlass(22.dp, org.kde.kdeconnect.ui.compose.glass.LiquidGlass.isDark())
             .padding(start = 16.dp, end = 4.dp, top = 4.dp, bottom = 4.dp),
     ) {
         Box(Modifier.size(8.dp).clip(CircleShape).background(MaterialTheme.colorScheme.error))

@@ -11,6 +11,9 @@ import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Card
+import androidx.compose.ui.graphics.Color
+import org.kde.kdeconnect.ui.compose.glass.liquidGlass
+import org.kde.kdeconnect.ui.compose.glass.LiquidGlass
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -27,13 +30,17 @@ fun KdeCard(
     content: @Composable (ColumnScope.() -> Unit),
     onClick: () -> Unit
 ) {
+    // GlassLink: a pane of Liquid Glass over the backdrop instead of an elevated card.
+    val shape = androidx.compose.foundation.shape.RoundedCornerShape(26.dp)
     Card(
         modifier = modifier
             .fillMaxWidth()
             .padding(4.dp)
+            .liquidGlass(26.dp, LiquidGlass.isDark())
             .clickable(onClick = onClick),
-        colors = CardDefaults.cardColors(),
-        elevation = CardDefaults.cardElevation(),
+        shape = shape,
+        colors = CardDefaults.cardColors(containerColor = Color.Transparent),
+        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
         content = content
     )
 }

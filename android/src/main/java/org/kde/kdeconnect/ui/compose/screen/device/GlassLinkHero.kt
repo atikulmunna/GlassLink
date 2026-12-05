@@ -50,6 +50,9 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.RoundRect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
+import kotlinx.coroutines.launch
+import androidx.compose.animation.core.LinearOutSlowInEasing
+import androidx.compose.ui.graphics.TileMode
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.DrawScope
@@ -91,18 +94,16 @@ fun GlassLinkHero(
         label = "presence",
     )
     val scheme = MaterialTheme.colorScheme
-    val shape = RoundedCornerShape(28.dp)
+    // No card: the Mac, its name and the status float on the backdrop.
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,
         modifier = modifier
             .fillMaxWidth()
-            .clip(shape)
-            .background(scheme.surfaceContainer)
-            .padding(top = 28.dp, bottom = 22.dp, start = 20.dp, end = 20.dp)
+            .padding(top = 12.dp, bottom = 8.dp, start = 20.dp, end = 20.dp)
     ) {
         Box(
             Modifier
-                .width(220.dp)
+                .width(250.dp)
                 .graphicsLayer {
                     alpha = enter * presence
                     translationY = (1f - enter) * 24f
@@ -111,7 +112,7 @@ fun GlassLinkHero(
             if (deviceType == DeviceType.DESKTOP) {
                 IMacIllustration(Modifier.fillMaxWidth().aspectRatio(1.18f))
             } else {
-                MacBookIllustration(Modifier.fillMaxWidth().aspectRatio(1.52f))
+                MacBookIllustration(Modifier.fillMaxWidth().aspectRatio(1.52f), connected = status == HeroStatus.Connected)
             }
         }
         Spacer(Modifier.height(18.dp))
@@ -159,15 +160,25 @@ private val bezel = Color(0xFF070708)
 /** A MacBook Pro, front view, lid open: aluminium lid edge, thin black bezel with the camera
  *  notch, "hello" being written across the screen, the hinge, and the base with its thumb scoop. */
 @Composable
-fun MacBookIllustration(modifier: Modifier = Modifier) {
-    // "hello" is written once each time the app comes to the front, then stays: a looping
+fun MacBookIllustration(modifier: Modifier = Modifier, connected: Boolean = true) {
+    // Connected: "hello" is written in a fluid gradient that keeps flowing for a few seconds, then
+    // settles. Written once each time the app comes to the front, never looped: a looping
     // animation kept the phone redrawing over a hundred times a second while GlassLink was open.
-    val write = remember { Animatable(0f) }
+    // Not connected: a quiet, static grey "hello".
+    val write = remember { Animatable(if (connected) 0f else 1f) }
+    val flow = remember { Animatable(0f) }
     val lifecycleOwner = androidx.lifecycle.compose.LocalLifecycleOwner.current
-    LaunchedEffect(lifecycleOwner) {
+    LaunchedEffect(lifecycleOwner, connected) {
+        if (!connected) {
+            write.snapTo(1f)
+            flow.snapTo(0f)
+            return@LaunchedEffect
+        }
         lifecycleOwner.repeatOnLifecycle(androidx.lifecycle.Lifecycle.State.RESUMED) {
             write.snapTo(0f)
-            write.animateTo(1f, tween(durationMillis = 2800, easing = FastOutSlowInEasing))
+            flow.snapTo(0f)
+            launch { write.animateTo(1f, tween(durationMillis = 2600, easing = FastOutSlowInEasing)) }
+            flow.animateTo(1f, tween(durationMillis = 9000, easing = LinearOutSlowInEasing))
         }
     }
     val hello = remember { helloPath() }
@@ -255,7 +266,6 @@ fun MacBookIllustration(modifier: Modifier = Modifier) {
         val dy = lidW * 0.03f
         val dw = lidW - lidW * 0.064f
         val dh = lidH - dy - lidW * 0.045f
-        // "hello", written out in a white-to-silver gradient.
         segment.reset()
         measure.getSegment(0f, measure.length * write.value, segment, true)
         val scale = dw * 0.6f / HELLO_WIDTH
@@ -264,14 +274,21 @@ fun MacBookIllustration(modifier: Modifier = Modifier) {
                 translate(dx + dw / 2 - HELLO_CENTER_X * scale, dy + dh / 2 - HELLO_CENTER_Y * scale)
                 scale(scale, scale, pivot = Offset.Zero)
             }) {
-                // A soft glow: a few wide, faint strokes that fall off outward.
-                for ((width, alpha) in listOf(10f to 0.025f, 7.5f to 0.04f, 5.5f to 0.06f)) {
-                    drawPath(segment, Color.White, alpha = alpha,
-                        style = Stroke(width = width, cap = StrokeCap.Round, join = StrokeJoin.Round))
+                if (connected) {
+                    // A fluid gradient that slides along the letters as they're written.
+                    val span = HELLO_WIDTH * 1.1f
+                    val shift = flow.value * span * 2.2f
+                    val brush = Brush.linearGradient(
+                        HELLO_GRADIENT, start = Offset(shift - span, 0f), end = Offset(shift, span * 0.35f),
+                        tileMode = TileMode.Repeated,
+                    )
+                    // One crisp stroke, no glow, so it reads as drawn by the display itself.
+                    drawPath(segment, brush,
+                        style = Stroke(width = 3.3f, cap = StrokeCap.Round, join = StrokeJoin.Round))
+                } else {
+                    drawPath(segment, Color.White, alpha = 0.32f,
+                        style = Stroke(width = 3.2f, cap = StrokeCap.Round, join = StrokeJoin.Round))
                 }
-                drawPath(segment,
-                    Brush.linearGradient(listOf(Color.White, Color(0xFFB4B4B4), Color.White), start = Offset(0f, 0f), end = Offset(100f, 0f)),
-                    style = Stroke(width = 3.4f, cap = StrokeCap.Round, join = StrokeJoin.Round))
             }
         }
     }
@@ -309,6 +326,11 @@ private fun DrawScope.drawRoundRectPath(x: Float, y: Float, width: Float, height
 }
 
 private const val HELLO_WIDTH = 93f
+
+/** The "hello" gradient: cyan, indigo, violet, pink, amber and back, so it repeats seamlessly. */
+private val HELLO_GRADIENT = listOf(
+    Color(0xFF64D2FF), Color(0xFF5E5CE6), Color(0xFFBF5AF2), Color(0xFFFF6482), Color(0xFFFFB340), Color(0xFF64D2FF),
+)
 private const val HELLO_CENTER_X = 48.5f
 private const val HELLO_CENTER_Y = 20.5f
 

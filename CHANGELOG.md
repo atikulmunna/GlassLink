@@ -1,5 +1,16 @@
 # Changelog
 
+## Unreleased
+
+- **A new look for the phone app.** Soft glass tiles over a gentle colour backdrop, with the main
+  actions at the bottom, within reach of your thumb. Every tap now bounces, so you can see it
+  registered.
+- **A livelier "hello".** While your Mac is connected, it's written in a flowing colour gradient.
+- **A compact menu.** The side menu is now a small floating panel, and menus and dialogs match the
+  new look.
+- **About shows who made GlassLink,** above the KDE Connect authors.
+- **Update notes read cleanly** in the update prompt, with no lines breaking mid-sentence.
+
 ## 0.2.12
 
 **Downloads:** `GlassLink-0.2.12.dmg` for macOS 26 or later (Apple silicon and Intel), and

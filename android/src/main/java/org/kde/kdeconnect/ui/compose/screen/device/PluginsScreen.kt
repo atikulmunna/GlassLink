@@ -22,6 +22,14 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.material3.ripple
+import kotlinx.coroutines.launch
+import androidx.compose.runtime.rememberCoroutineScope
+import org.kde.kdeconnect.ui.compose.glass.liquidGlass
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -110,22 +118,29 @@ private fun PluginsScreenContent(
 ) {
     val bottomPadding = safeDrawingBottomPadding().calculateBottomPadding()
     val scheme = MaterialTheme.colorScheme
-    Surface(modifier = Modifier.fillMaxSize(), color = scheme.background) {
-        Box {
+    // Transparent: the Liquid Glass backdrop (the window background) shows behind the glass.
+    Surface(modifier = Modifier.fillMaxSize(), color = Color.Transparent) {
+        // The actions sit at the bottom, within reach of a thumb; the Mac floats centred in the
+        // space above them. When there's more than fits, the page simply scrolls.
+        androidx.compose.foundation.layout.BoxWithConstraints {
+            val viewport = maxHeight
             Column(
+                verticalArrangement = Arrangement.SpaceBetween,
                 modifier = Modifier
-                    .fillMaxSize()
+                    .fillMaxWidth()
                     .verticalScroll(state = rememberScrollState())
-                    .padding(top = 12.dp, bottom = bottomPadding + 16.dp)
+                    .heightIn(min = viewport)
+                    .padding(top = 8.dp, bottom = bottomPadding + 16.dp)
             ) {
+                Spacer(Modifier.height(0.dp))
                 if (deviceName.isNotEmpty()) {
                     GlassLinkHero(
                         deviceName = deviceName,
                         deviceType = deviceType,
                         modifier = Modifier.padding(horizontal = 16.dp),
                     )
-                    Spacer(modifier = Modifier.padding(vertical = 10.dp))
                 }
+                Column {
                 val numColumns = LocalResources.current.getInteger(R.integer.plugins_columns)
                 PluginButtons(
                     buttons = pluginsWithButtons,
@@ -150,138 +165,272 @@ private fun PluginsScreenContent(
                         action = actionNeedOptionalPermissions
                     )
                 }
+                }
             }
         }
     }
 }
 
+/**
+ * The actions as a bento of soft glass tiles: the two big ones (send files, mirror) as large tiles
+ * with a line saying what they do, the clipboard pair as one split capsule, the rest as small
+ * tiles three to a row.
+ */
 @Composable
 private fun PluginButtons(
     buttons: List<Plugin.PluginUiButton>,
     numColumns: Int,
     onButtonClick: (Plugin.PluginUiButton) -> Unit
 ) {
-    // Round glass buttons, four to a row, like the Mac app's quick actions.
     var appeared by remember { mutableStateOf(false) }
     LaunchedEffect(Unit) { appeared = true }
-    val perRow = maxOf(4, numColumns)
+    val featured = buttons.filter { it.iconRes == R.drawable.glasslink_sym_share || it.iconRes == R.drawable.glasslink_sym_mirror }
+    val getClip = buttons.find { it.iconRes == R.drawable.glasslink_sym_mac_clipboard }
+    val sendClip = buttons.find { it.iconRes == R.drawable.glasslink_sym_send_clipboard }
+    val clipboard = if (getClip != null && sendClip != null) listOf(getClip, sendClip) else emptyList()
+    val rest = buttons.filter { it !in featured && it !in clipboard }
+    val smallPerRow = maxOf(3, numColumns - 1)
+    var index = 0
     Column(
-        verticalArrangement = Arrangement.spacedBy(18.dp),
-        modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp)
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+        modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp)
     ) {
-        buttons.chunked(perRow).forEachIndexed { rowIndex, row ->
-            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
-                row.forEachIndexed { i, button ->
-                    GlassCircleButton(
-                        button = button,
-                        index = rowIndex * perRow + i,
-                        appeared = appeared,
-                        modifier = Modifier.weight(1f),
-                        onClick = { onButtonClick(button) },
-                    )
+        featured.chunked(2).forEach { row ->
+            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                row.forEach { button ->
+                    val hint = when (button.iconRes) {
+                        R.drawable.glasslink_sym_share -> stringResource(R.string.glasslink_send_files_hint)
+                        R.drawable.glasslink_sym_mirror -> stringResource(R.string.glasslink_mirror_hint)
+                        else -> null
+                    }
+                    LargeTile(button, hint, index++, appeared, Modifier.weight(1f)) { onButtonClick(button) }
                 }
-                repeat(perRow - row.size) { Spacer(modifier = Modifier.weight(1f)) }
+            }
+        }
+        if (clipboard.isNotEmpty()) {
+            ClipboardCapsule(clipboard[0], clipboard[1], index, appeared, onButtonClick)
+            index += 2
+        }
+        rest.chunked(smallPerRow).forEach { row ->
+            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                row.forEach { button ->
+                    SmallTile(button, index++, appeared, Modifier.weight(1f)) { onButtonClick(button) }
+                }
             }
         }
     }
 }
 
-/** Frosted glass disc: translucent fill brighter at the top, a thin light rim, springy press. */
-@Composable
-private fun GlassCircleButton(
-    button: Plugin.PluginUiButton,
-    index: Int,
-    appeared: Boolean,
-    modifier: Modifier,
-    onClick: () -> Unit,
-) {
-    val scheme = MaterialTheme.colorScheme
-    // Dark mode: midnight glass in the text colour. Light mode: Material tonal buttons
-    // (primaryContainer), so the palette's colour shows.
-    val dark = androidx.compose.foundation.isSystemInDarkTheme()
-    val ink = if (dark) scheme.onSurface else scheme.onPrimaryContainer
-    val interaction = remember { MutableInteractionSource() }
-    val pressed by interaction.collectIsPressedAsState()
-    val pressScale by animateFloatAsState(
-        targetValue = if (pressed) 0.9f else 1f,
-        animationSpec = spring(dampingRatio = 0.5f, stiffness = Spring.StiffnessMedium),
-        label = "press",
-    )
-    val enter by animateFloatAsState(
-        targetValue = if (appeared) 1f else 0f,
-        animationSpec = spring(dampingRatio = 0.6f, stiffness = Spring.StiffnessLow),
-        label = "enter",
-    )
-    // The icon pops each time the button is tapped.
-    val pop = remember { Animatable(1f) }
-    var taps by remember { mutableIntStateOf(0) }
-    LaunchedEffect(taps) {
-        if (taps > 0) {
-            pop.animateTo(1.25f, spring(dampingRatio = 0.4f, stiffness = Spring.StiffnessHigh))
-            pop.animateTo(1f, spring(dampingRatio = 0.45f, stiffness = Spring.StiffnessMediumLow))
+/** Staggered entrance: each tile arrives a beat after the previous one, and all end fully visible. */
+private fun Modifier.entrance(enter: Float, index: Int): Modifier = graphicsLayer {
+    val delayed = ((enter * (1f + index * 0.12f)) - index * 0.12f).coerceIn(0f, 1f)
+    alpha = delayed
+    scaleX = 0.92f + 0.08f * delayed
+    scaleY = 0.92f + 0.08f * delayed
+    translationY = (1f - delayed) * 16.dp.toPx()
+}
+
+/**
+ * Tap feedback that always shows, however quick the tap. Inside a scrolling page Android holds
+ * back the "pressed" state for a moment, so a quick tap never showed one: each tap now plays a
+ * press-in and a springy bounce back, and the icon pops.
+ */
+private class TapFeedback {
+    val bounce = Animatable(1f)
+    val pop = Animatable(1f)
+
+    fun play(scope: kotlinx.coroutines.CoroutineScope, then: () -> Unit) {
+        scope.launch {
+            bounce.animateTo(0.94f, androidx.compose.animation.core.tween(90))
+            bounce.animateTo(1f, spring(dampingRatio = 0.45f, stiffness = Spring.StiffnessMediumLow))
+        }
+        scope.launch {
+            pop.animateTo(1.2f, spring(dampingRatio = 0.5f, stiffness = Spring.StiffnessHigh))
+            pop.animateTo(1f, spring(dampingRatio = 0.5f, stiffness = Spring.StiffnessMediumLow))
+        }
+        // Let the bounce start before the action opens another screen over it.
+        scope.launch {
+            kotlinx.coroutines.delay(110)
+            then()
         }
     }
-    Column(
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(10.dp),
-        modifier = modifier.graphicsLayer {
-            // Staggered entrance: each button arrives a beat after the previous one, and every
-            // button ends fully visible however many there are (a fixed 1.6x left the 6th and 7th
-            // tiles at 85% and 70% opacity).
-            val delayed = ((enter * (1f + index * 0.15f)) - index * 0.15f).coerceIn(0f, 1f)
-            alpha = delayed
-            scaleX = 0.7f + 0.3f * delayed
-            scaleY = 0.7f + 0.3f * delayed
-        }
+}
+
+/** A pressable soft-glass tile with a ripple, a press-in while held, and [TapFeedback]. */
+@Composable
+private fun GlassTile(
+    corner: androidx.compose.ui.unit.Dp,
+    index: Int,
+    appeared: Boolean,
+    label: String,
+    modifier: Modifier = Modifier,
+    onClick: () -> Unit,
+    content: @Composable androidx.compose.foundation.layout.BoxScope.(tap: TapFeedback) -> Unit,
+) {
+    val dark = org.kde.kdeconnect.ui.compose.glass.LiquidGlass.isDark()
+    val scheme = MaterialTheme.colorScheme
+    val interaction = remember { MutableInteractionSource() }
+    val pressed by interaction.collectIsPressedAsState()
+    val hold by animateFloatAsState(if (pressed) 0.965f else 1f, spring(dampingRatio = 0.6f, stiffness = Spring.StiffnessMedium), label = "hold")
+    val enter by animateFloatAsState(if (appeared) 1f else 0f, spring(dampingRatio = 0.8f, stiffness = Spring.StiffnessLow), label = "enter")
+    val tap = remember { TapFeedback() }
+    val scope = rememberCoroutineScope()
+    Box(
+        modifier = modifier
+            .entrance(enter, index)
+            .graphicsLayer {
+                val s = hold * tap.bounce.value
+                scaleX = s
+                scaleY = s
+            }
+            .liquidGlass(corner, dark, pressed)
+            .clip(RoundedCornerShape(corner))
+            .clickable(interactionSource = interaction, indication = ripple(color = if (dark) Color.White else scheme.primary)) {
+                tap.play(scope, onClick)
+            }
+            .semantics(mergeDescendants = true) {
+                role = Role.Button
+                contentDescription = label
+            },
+        content = { content(tap) },
+    )
+}
+
+/** The action's icon on a soft accent circle; it pops when tapped. */
+@Composable
+private fun IconBadge(iconRes: Int, size: androidx.compose.ui.unit.Dp, iconSize: androidx.compose.ui.unit.Dp, tap: TapFeedback) {
+    val scheme = MaterialTheme.colorScheme
+    val dark = org.kde.kdeconnect.ui.compose.glass.LiquidGlass.isDark()
+    Box(
+        contentAlignment = Alignment.Center,
+        modifier = Modifier
+            .size(size)
+            .background(scheme.primary.copy(alpha = if (dark) 0.16f else 0.12f), CircleShape),
     ) {
-        Box(
-            contentAlignment = Alignment.Center,
+        Icon(
+            painterResource(id = iconRes), contentDescription = null, tint = scheme.primary,
             modifier = Modifier
-                .size(64.dp)
+                .size(iconSize)
                 .graphicsLayer {
-                    scaleX = pressScale
-                    scaleY = pressScale
-                }
-                .clip(CircleShape)
-                .then(
-                    if (dark) Modifier
-                        .background(Brush.verticalGradient(listOf(ink.copy(alpha = if (pressed) 0.20f else 0.13f), ink.copy(alpha = 0.04f))))
-                        .border(1.dp, Brush.verticalGradient(listOf(ink.copy(alpha = 0.34f), ink.copy(alpha = 0.06f))), CircleShape)
-                    else Modifier.background(if (pressed) scheme.primary.copy(alpha = 0.28f) else scheme.primaryContainer)
-                )
-                .clickable(interactionSource = interaction, indication = androidx.compose.material3.ripple(bounded = true)) {
-                    taps++
-                    onClick()
-                }
-                .semantics { role = Role.Button }
-        ) {
-            // A soft highlight across the top of the glass (dark mode only).
-            if (dark) Box(
-                Modifier
-                    .matchParentSize()
-                    .background(Brush.radialGradient(listOf(ink.copy(alpha = 0.10f), Color.Transparent),
-                        center = androidx.compose.ui.geometry.Offset(60f, 30f), radius = 120f))
+                    scaleX = tap.pop.value
+                    scaleY = tap.pop.value
+                },
+        )
+    }
+}
+
+@Composable
+private fun LargeTile(button: Plugin.PluginUiButton, hint: String?, index: Int, appeared: Boolean, modifier: Modifier, onClick: () -> Unit) {
+    GlassTile(corner = 26.dp, index = index, appeared = appeared, label = button.name, onClick = onClick, modifier = modifier) { tap ->
+        Column(Modifier.fillMaxWidth().padding(16.dp)) {
+            IconBadge(button.iconRes, 42.dp, 22.dp, tap)
+            Spacer(Modifier.height(14.dp))
+            Text(
+                text = button.name,
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.SemiBold,
+                color = MaterialTheme.colorScheme.onSurface,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
             )
-            Icon(
-                painter = painterResource(id = button.iconRes),
-                tint = if (dark) scheme.primary else ink, // the accent, on midnight glass in dark mode
-                contentDescription = null,
-                modifier = Modifier
-                    .size(26.dp)
-                    .graphicsLayer {
-                        scaleX = pop.value
-                        scaleY = pop.value
-                    },
+            if (hint != null) {
+                Text(
+                    text = hint,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    minLines = 2,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun SmallTile(button: Plugin.PluginUiButton, index: Int, appeared: Boolean, modifier: Modifier, onClick: () -> Unit) {
+    GlassTile(corner = 24.dp, index = index, appeared = appeared, label = button.name, onClick = onClick, modifier = modifier) { tap ->
+        Column(
+            Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 14.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            IconBadge(button.iconRes, 40.dp, 20.dp, tap)
+            Spacer(Modifier.height(10.dp))
+            Text(
+                text = button.name,
+                style = MaterialTheme.typography.labelLarge,
+                color = MaterialTheme.colorScheme.onSurface,
+                textAlign = TextAlign.Center,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
             )
         }
+    }
+}
+
+/** The clipboard pair as one capsule split down the middle: get on the left, send on the right. */
+@Composable
+private fun ClipboardCapsule(
+    get: Plugin.PluginUiButton,
+    send: Plugin.PluginUiButton,
+    index: Int,
+    appeared: Boolean,
+    onButtonClick: (Plugin.PluginUiButton) -> Unit,
+) {
+    val dark = org.kde.kdeconnect.ui.compose.glass.LiquidGlass.isDark()
+    val enter by animateFloatAsState(if (appeared) 1f else 0f, spring(dampingRatio = 0.8f, stiffness = Spring.StiffnessLow), label = "enter")
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        modifier = Modifier
+            .fillMaxWidth()
+            .height(68.dp)
+            .entrance(enter, index)
+            .liquidGlass(34.dp, dark),
+    ) {
+        CapsuleHalf(get, Modifier.weight(1f)) { onButtonClick(get) }
+        Box(
+            Modifier
+                .width(1.dp)
+                .height(32.dp)
+                .background(MaterialTheme.colorScheme.onSurface.copy(alpha = 0.12f))
+        )
+        CapsuleHalf(send, Modifier.weight(1f)) { onButtonClick(send) }
+    }
+}
+
+@Composable
+private fun CapsuleHalf(button: Plugin.PluginUiButton, modifier: Modifier, onClick: () -> Unit) {
+    val scheme = MaterialTheme.colorScheme
+    val dark = org.kde.kdeconnect.ui.compose.glass.LiquidGlass.isDark()
+    val interaction = remember { MutableInteractionSource() }
+    val pressed by interaction.collectIsPressedAsState()
+    val hold by animateFloatAsState(if (pressed) 0.96f else 1f, spring(dampingRatio = 0.6f, stiffness = Spring.StiffnessMedium), label = "hold")
+    val tap = remember { TapFeedback() }
+    val scope = rememberCoroutineScope()
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
+        modifier = modifier
+            .fillMaxSize()
+            .padding(4.dp)
+            .clip(RoundedCornerShape(30.dp))
+            .clickable(interactionSource = interaction, indication = ripple(color = if (dark) Color.White else scheme.primary)) {
+                tap.play(scope, onClick)
+            }
+            .graphicsLayer {
+                val s = hold * tap.bounce.value
+                scaleX = s
+                scaleY = s
+            }
+            .padding(horizontal = 10.dp)
+            .semantics(mergeDescendants = true) { role = Role.Button },
+    ) {
+        IconBadge(button.iconRes, 36.dp, 18.dp, tap)
         Text(
             text = button.name,
+            style = MaterialTheme.typography.labelLarge,
+            color = scheme.onSurface,
             maxLines = 2,
-            textAlign = TextAlign.Center,
-            fontSize = 13.sp,
-            lineHeight = 16.sp,
-            fontWeight = FontWeight.Medium,
-            color = scheme.onSurfaceVariant,
             overflow = TextOverflow.Ellipsis,
         )
     }
@@ -309,9 +458,8 @@ private fun PluginsWithoutPermissions(
         modifier = Modifier
             .padding(horizontal = 16.dp)
             .fillMaxWidth()
-            .clip(RoundedCornerShape(24.dp))
-            .background(scheme.surfaceContainer)
-            .border(1.dp, scheme.outlineVariant, RoundedCornerShape(24.dp))
+            .liquidGlass(26.dp, org.kde.kdeconnect.ui.compose.glass.LiquidGlass.isDark())
+            .clip(RoundedCornerShape(26.dp))
     ) {
         plugins.forEach { plugin ->
             Row(

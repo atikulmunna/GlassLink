@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Liquid Glass popup menus on Android 13+: the same water-drop glass as the rest of the app,
+     over a calm body so the items stay readable. (Older versions: drawable/glasslink_glass_menu.) -->
+<org.kde.kdeconnect.ui.compose.glass.LiquidGlassDrawable
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    app:glassCorner="24dp"
+    app:glassBase="@color/gl_glass_menu"
+    app:glassShadow="false"
+    app:glassPadding="6dp" />

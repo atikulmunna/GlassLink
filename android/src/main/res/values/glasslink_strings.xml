@@ -71,4 +71,10 @@
     <string name="glasslink_status_disconnected">Disconnected</string>
     <string name="glasslink_searching_hint">Make sure your Mac is on the same Wi-Fi, with GlassLink open.</string>
     <string name="glasslink_try_again">Try again</string>
+    <string name="glasslink_author">Author</string>
+    <string name="glasslink_author_role">Modernized for macOS</string>
+    <string name="glasslink_kde_authors">KDE Authors</string>
+    <string name="glasslink_open_source_licenses">Open-source licenses</string>
+    <string name="glasslink_send_files_hint">Photos, videos and documents</string>
+    <string name="glasslink_mirror_hint">Show this phone on your Mac</string>
 </resources>

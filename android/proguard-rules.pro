@@ -28,3 +28,6 @@
 # R8 optimization breaks PduPersister, causing SMSPlugin.onCreate() to crash.
 -keep class com.google.android.mms.** {*;}
 
+
+# GlassLink: inflated by name from drawable-v33/glasslink_glass_menu.xml
+-keep class org.kde.kdeconnect.ui.compose.glass.LiquidGlassDrawable { public <init>(); }

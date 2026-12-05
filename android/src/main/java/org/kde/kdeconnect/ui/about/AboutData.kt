@@ -17,5 +17,7 @@ data class AboutData(@StringRes val name: Int,
                      val sourceCodeURL: String? = null,
                      val donateURL: String? = null,
                      @StringRes val authorsFooterText: Int? = null,
+                     /** GlassLink: shown in its own block above the KDE authors. */
+                     val mainAuthor: AboutPerson? = null,
                      val authors: List<AboutPerson> = mutableListOf()
 )

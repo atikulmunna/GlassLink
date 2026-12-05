@@ -35,11 +35,35 @@ SPDX-License-Identifier: GPL-2.0-only OR GPL-3.0-only OR LicenseRef-KDE-Accepted
         <item name="alertDialogTheme">@style/KdeConnectDialogStyle</item>
 
         <item name="actionOverflowMenuStyle">@style/KdeConnectOverflowMenuStyle</item>
+
+        <!-- GlassLink Liquid Glass: the ambient backdrop behind every screen, glass menus and dialogs -->
+        <item name="android:windowBackground">@drawable/glasslink_backdrop</item>
+        <item name="popupMenuStyle">@style/GlassLinkPopupMenu</item>
+        <item name="materialAlertDialogTheme">@style/GlassLinkDialog</item>
+    </style>
+
+    <style name="GlassLinkPopupMenu" parent="Widget.Material3.PopupMenu">
+        <item name="android:popupBackground">@drawable/glasslink_glass_menu</item>
+        <item name="android:popupElevation">10dp</item>
+    </style>
+
+    <!-- Dialogs: a calm, nearly solid glass surface with rounded corners over a dimmed screen. -->
+    <style name="GlassLinkDialog" parent="ThemeOverlay.Material3.MaterialAlertDialog">
+        <item name="colorSurfaceContainerHigh">@color/gl_glass_dialog</item>
+        <item name="shapeAppearanceOverlay">@style/GlassLinkDialogShape</item>
+        <item name="android:backgroundDimAmount">0.4</item>
+    </style>
+
+    <style name="GlassLinkDialogShape" parent="">
+        <item name="cornerFamily">rounded</item>
+        <item name="cornerSize">30dp</item>
     </style>
 
     <!-- Show the overflow menu below the "three dots" button instead of on top of it, like the Compose menus -->
     <style name="KdeConnectOverflowMenuStyle" parent="Widget.Material3.PopupMenu.Overflow">
         <item name="overlapAnchor">false</item>
+        <item name="android:popupBackground">@drawable/glasslink_glass_menu</item>
+        <item name="android:popupElevation">10dp</item>
     </style>
 
     <style name="KdeConnectTheme" parent="KdeConnectThemeBase" />
@@ -70,6 +94,8 @@ SPDX-License-Identifier: GPL-2.0-only OR GPL-3.0-only OR LicenseRef-KDE-Accepted
     <style name="KdeConnectDialogStyle" parent="ThemeOverlay.Material3.MaterialAlertDialog">
         <item name="android:layout" tools:ignore="PrivateResource">@layout/m3_alert_dialog</item>
         <item name="dialogCornerRadius" tools:ignore="PrivateResource">@dimen/m3_alert_dialog_corner_size</item>
+        <item name="colorSurfaceContainerHigh">@color/gl_glass_dialog</item>
+        <item name="android:backgroundDimAmount">0.4</item>
     </style>
 
     <style name="KdeConnectCardStyle" parent="@style/Widget.Material3.CardView.Elevated"/>

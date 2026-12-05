@@ -12,4 +12,12 @@ SPDX-License-Identifier: GPL-2.0-only OR GPL-3.0-only OR LicenseRef-KDE-Accepted
         <!-- I think that everything is clear from the name -->
         <attr name="changeColumnCountIfTheyHaveOnlyOneElement" format="boolean" />
     </declare-styleable>
+
+    <!-- GlassLink: org.kde.kdeconnect.ui.compose.glass.LiquidGlassDrawable, when used from XML -->
+    <declare-styleable name="LiquidGlassDrawable">
+        <attr name="glassCorner" format="dimension" />
+        <attr name="glassBase" format="color" />
+        <attr name="glassShadow" format="boolean" />
+        <attr name="glassPadding" format="dimension" />
+    </declare-styleable>
 </resources>

@@ -113,9 +113,15 @@ class MainActivity : AppCompatActivity(), OnSharedPreferenceChangeListener {
         // Pad the drawer header directly: DrawerLayout's default child dispatch stops at
         // AppBarLayout (which consumes the insets via its own fitsSystemWindows), so neither
         // NavigationView nor its header ever receive a dispatch.
+        org.kde.kdeconnect.glasslink.GlassDrawer.style(mNavigationView, mDrawerLayout)
         root.setOnApplyWindowInsetsListenerCompat { _, insets ->
             mNavigationView.getHeaderView(0)?.updatePadding(
                 top = insets.getInsets(WindowInsetsCompat.Type.statusBars()).top
+            )
+            org.kde.kdeconnect.glasslink.GlassDrawer.applyInsets(
+                mNavigationView,
+                top = insets.getInsets(WindowInsetsCompat.Type.statusBars()).top,
+                bottom = insets.getInsets(WindowInsetsCompat.Type.navigationBars()).bottom,
             )
             insets
         }

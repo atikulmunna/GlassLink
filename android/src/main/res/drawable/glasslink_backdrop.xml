@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+GlassLink's Liquid Glass backdrop, the window background of every screen: a few large, soft pools
+of the phone's accent colours for the glass panes to pick up. Static, so it costs nothing to show.
+-->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item>
+        <color android:color="@color/gl_backdrop_base" />
+    </item>
+    <item>
+        <shape>
+            <gradient android:type="radial" android:centerX="0.08" android:centerY="0.06"
+                android:gradientRadius="95%" android:startColor="@color/gl_orb_1" android:endColor="#00000000" />
+        </shape>
+    </item>
+    <item>
+        <shape>
+            <gradient android:type="radial" android:centerX="1.0" android:centerY="0.42"
+                android:gradientRadius="85%" android:startColor="@color/gl_orb_2" android:endColor="#00000000" />
+        </shape>
+    </item>
+    <item>
+        <shape>
+            <gradient android:type="radial" android:centerX="0.2" android:centerY="0.98"
+                android:gradientRadius="105%" android:startColor="@color/gl_orb_3" android:endColor="#00000000" />
+        </shape>
+    </item>
+</layer-list>

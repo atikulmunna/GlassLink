@@ -22,10 +22,20 @@ Wi-Fi only, no accounts.
 </p>
 
 <p align="center">
-  <picture><source media="(prefers-color-scheme: dark)" srcset="assets/screenshots/mac-home-dark.png"><img src="assets/screenshots/mac-home-light.png" alt="GlassLink for Mac: the phone at a glance, with its wallpaper, battery, signal and quick actions" width="64%"></picture>
+  <picture><source media="(prefers-color-scheme: dark)" srcset="assets/screenshots/mac-home-dark.png"><img src="assets/screenshots/mac-home-light.png" alt="GlassLink for Mac: the phone at a glance, with its wallpaper, battery, signal and quick actions" width="72%"></picture>
   &nbsp;
-  <picture><source media="(prefers-color-scheme: dark)" srcset="assets/screenshots/phone-hello-dark.png"><img src="assets/screenshots/phone-hello-light.png" alt="GlassLink for Android: the Mac drawn on the phone, writing hello, with round quick actions" width="31%"></picture>
+  <picture><source media="(prefers-color-scheme: dark)" srcset="assets/screenshots/phone-hello-dark.png"><img src="assets/screenshots/phone-hello-light.png" alt="GlassLink for Android: the Mac drawn on the phone writing hello, with its actions as glass tiles" width="23.5%"></picture>
 </p>
+
+<!-- GitHub allows no scripts in a README, so this expands to show the theme the visitor isn't using. -->
+<details>
+<summary align="center"><b>🌓 See the other theme</b></summary>
+<p align="center">
+  <picture><source media="(prefers-color-scheme: dark)" srcset="assets/screenshots/mac-home-light.png"><img src="assets/screenshots/mac-home-dark.png" alt="GlassLink for Mac in the other theme" width="72%"></picture>
+  &nbsp;
+  <picture><source media="(prefers-color-scheme: dark)" srcset="assets/screenshots/phone-hello-light.png"><img src="assets/screenshots/phone-hello-dark.png" alt="GlassLink for Android in the other theme" width="23.5%"></picture>
+</p>
+</details>
 
 ## Why GlassLink
 

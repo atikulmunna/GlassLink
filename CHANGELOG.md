@@ -1,15 +1,14 @@
 # Changelog
 
-## Unreleased
+## 0.2.13
 
-- **A new look for the phone app.** Soft glass tiles over a gentle colour backdrop, with the main
-  actions at the bottom, within reach of your thumb. Every tap now bounces, so you can see it
-  registered.
-- **A livelier "hello".** While your Mac is connected, it's written in a flowing colour gradient.
-- **A compact menu.** The side menu is now a small floating panel, and menus and dialogs match the
-  new look.
-- **About shows who made GlassLink,** above the KDE Connect authors.
-- **Update notes read cleanly** in the update prompt, with no lines breaking mid-sentence.
+**Downloads:** `GlassLink-0.2.13.dmg` for macOS 26 or later (Apple silicon and Intel), and
+`GlassLink-0.2.13.apk` for Android 6.0 or later. Check them against `SHA256SUMS`. On 0.2.3 or
+later, both apps offer this update themselves.
+
+- **UI overhaul.** The phone app has a new soft glass design, a cleaner layout and a compact menu,
+  and every tap now responds.
+- **Clearer update notes.** Notes like these no longer break mid-sentence on your phone.
 
 ## 0.2.12
 

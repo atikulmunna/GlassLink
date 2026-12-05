@@ -310,11 +310,26 @@ object Updater {
 
     private fun fetch(url: String, json: Boolean = false): ByteArray = open(url, json).inputStream.use { it.readBytes() }
 
-    /** Release notes as plain text, short enough for a dialog. */
+    /**
+     * Release notes as plain text, short enough for a dialog: wrapped lines joined back into
+     * paragraphs (so the dialog wraps them to the screen instead of breaking mid-sentence),
+     * bullets as "•", and without headings or the downloads paragraph.
+     */
     private fun summary(notes: String): String {
-        val plain = notes.replace("**", "").replace("`", "").lines()
-            .filterNot { it.startsWith("#") || it.startsWith("Downloads:") }
-            .joinToString("\n").trim()
+        val blocks = mutableListOf<String>()
+        for (raw in notes.replace("**", "").replace("`", "").lines()) {
+            val line = raw.trim()
+            when {
+                line.isEmpty() -> blocks.add("")
+                line.startsWith("- ") || line.startsWith("* ") -> blocks.add("• " + line.drop(2))
+                line.startsWith("#") -> blocks.add(line)
+                blocks.isNotEmpty() && blocks.last().isNotEmpty() && !blocks.last().startsWith("#") ->
+                    blocks[blocks.lastIndex] = blocks.last() + " " + line
+                else -> blocks.add(line)
+            }
+        }
+        val plain = blocks.filterNot { it.startsWith("#") || it.startsWith("Downloads:") }
+            .joinToString("\n").replace(Regex("\n{3,}"), "\n\n").trim()
         return if (plain.length > 700) plain.take(700) + "…" else plain
     }
 }

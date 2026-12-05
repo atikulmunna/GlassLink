@@ -391,11 +391,29 @@ enum UpdatePrompt {
         alert.runModal()
     }
 
-    /// The release notes as plain text, short enough for an alert.
-    private static func summary(of notes: String) -> String {
-        let plain = notes.replacingOccurrences(of: "**", with: "").replacingOccurrences(of: "`", with: "")
-            .split(separator: "\n").filter { !$0.hasPrefix("**Downloads") && !$0.hasPrefix("#") }.joined(separator: "\n")
-            .trimmingCharacters(in: .whitespacesAndNewlines)
+    /// The release notes as plain text, short enough for an alert: wrapped lines joined back into
+    /// paragraphs (so the alert wraps them itself instead of breaking mid-sentence), bullets as
+    /// "•", and without headings or the downloads paragraph.
+    static func summary(of notes: String) -> String {
+        var blocks: [String] = []
+        let text = notes.replacingOccurrences(of: "**", with: "").replacingOccurrences(of: "`", with: "")
+        for raw in text.components(separatedBy: "\n") {
+            let line = raw.trimmingCharacters(in: .whitespaces)
+            if line.isEmpty {
+                blocks.append("")
+            } else if line.hasPrefix("- ") || line.hasPrefix("* ") {
+                blocks.append("• " + line.dropFirst(2))
+            } else if line.hasPrefix("#") {
+                blocks.append(line)
+            } else if let last = blocks.last, !last.isEmpty, !last.hasPrefix("#") {
+                blocks[blocks.count - 1] = last + " " + line
+            } else {
+                blocks.append(line)
+            }
+        }
+        var plain = blocks.filter { !$0.hasPrefix("#") && !$0.hasPrefix("Downloads:") }.joined(separator: "\n")
+        while plain.contains("\n\n\n") { plain = plain.replacingOccurrences(of: "\n\n\n", with: "\n\n") }
+        plain = plain.trimmingCharacters(in: .whitespacesAndNewlines)
         return plain.count > 700 ? String(plain.prefix(700)) + "…" : plain
     }
 }

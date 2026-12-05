@@ -22,7 +22,8 @@ scripts/package-android.sh
 (cd dist && shasum -a 256 "GlassLink-$VERSION.dmg" "GlassLink-$VERSION.apk" > SHA256SUMS)
 DEVELOPER_DIR="${DEVELOPER_DIR:-/Applications/Xcode.app/Contents/Developer}" swift tools/release-signing.swift sign dist/SHA256SUMS
 # This version's section of CHANGELOG.md: the release notes, also shown by the apps' updaters.
-NOTES=$(awk -v v="$VERSION" '$0 ~ "^## " v {found=1; next} found && /^## / {exit} found {print}' CHANGELOG.md)
+# Each paragraph and bullet on one line, so update prompts and GitHub don't break sentences.
+NOTES=$(awk -v v="$VERSION" '$0 ~ "^## " v {found=1; next} found && /^## / {exit} found {print}' CHANGELOG.md | python3 tools/unwrap-notes.py)
 NOTES="$NOTES" python3 -c 'import json, os, sys; json.dump({"version": sys.argv[1], "notes": os.environ["NOTES"].strip()}, open("dist/latest.json", "w"), ensure_ascii=False)' "$VERSION"
 echo "\nRelease files for $VERSION:"
 ls -lh dist/GlassLink-$VERSION.* dist/SHA256SUMS dist/SHA256SUMS.sig dist/latest.json | awk '{print "  " $NF " (" $5 ")"}'

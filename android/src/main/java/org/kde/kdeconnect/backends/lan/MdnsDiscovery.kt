@@ -66,6 +66,10 @@ class MdnsDiscovery {
             Log.i(TAG, "Will not MDNS discover on an untrusted network")
             return
         }
+        if (!org.kde.kdeconnect.glasslink.LastKnownHosts.mdnsUseful(context)) {
+            Log.i(TAG, "Not discovering over MDNS: every paired device is a GlassLink Mac, which doesn't use it")
+            return
+        }
         if (discoveryListener == null) {
             val listener = createDiscoveryListener()
             multicastLock.acquire()

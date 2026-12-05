@@ -596,7 +596,8 @@ class LanLinkProvider(private val context: Context) : BaseLinkProvider() {
 
         synchronized(mdnsDiscovery) {
             mdnsDiscovery.startDiscovering()
-            if (TrustedNetworkHelper.isTrustedNetwork(context)) {
+            // GlassLink: announce only when mDNS can help (see LastKnownHosts.mdnsUseful).
+            if (TrustedNetworkHelper.isTrustedNetwork(context) && org.kde.kdeconnect.glasslink.LastKnownHosts.mdnsUseful(context)) {
                 mdnsDiscovery.startAnnouncing()
             }
         }
@@ -631,7 +632,7 @@ class LanLinkProvider(private val context: Context) : BaseLinkProvider() {
 
         broadcastUdpIdentityPacket(network)
         synchronized(mdnsDiscovery) {
-            if (TrustedNetworkHelper.isTrustedNetwork(context)) {
+            if (TrustedNetworkHelper.isTrustedNetwork(context) && org.kde.kdeconnect.glasslink.LastKnownHosts.mdnsUseful(context)) {
                 mdnsDiscovery.startAnnouncing() // noop if already announcing
             } else {
                 mdnsDiscovery.stopAnnouncing() // noop if already stopped

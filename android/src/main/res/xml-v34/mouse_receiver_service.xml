@@ -6,10 +6,11 @@ SPDX-FileCopyrightText: 2021 Sohny Bohny <sohny.bean@streber24.de>
 SPDX-License-Identifier: GPL-2.0-only OR GPL-3.0-only OR LicenseRef-KDE-Accepted-GPL
 -->
 
+<!-- GlassLink: no typeWindowContentChanged; see xml/mouse_receiver_service.xml. -->
 <accessibility-service xmlns:android="http://schemas.android.com/apk/res/android"
     android:accessibilityFeedbackType="feedbackGeneric"
     android:accessibilityFlags="flagDefault|flagInputMethodEditor"
     android:description="@string/mouse_keyboard_receiver_service_description"
-    android:accessibilityEventTypes="typeWindowStateChanged|typeWindowContentChanged"
+    android:accessibilityEventTypes="typeWindowStateChanged|typeViewFocused"
     android:canPerformGestures="true"
     android:canRetrieveWindowContent="true" />

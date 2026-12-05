@@ -317,6 +317,7 @@ final class AppModel {
         devices[link.deviceId] = device
         device.attach(link)
         if selectedDeviceId == nil, device.isPaired { selectedDeviceId = device.id }
+        updateClipboardPace()
         if device.isPaired, let host = link.remoteHost, Prefs.lastHosts[device.id] != host {
             Prefs.lastHosts[device.id] = host
         }
@@ -325,6 +326,12 @@ final class AppModel {
     func deviceDisconnected(_ device: PhoneDevice) {
         if pairingRequest === device { pairingRequest = nil }
         if !device.isPaired { devices[device.id] = nil }
+        updateClipboardPace()
+    }
+
+    /// Check the clipboard often only while a paired phone is connected.
+    func updateClipboardPace() {
+        clipboard.isActive = devices.values.contains { $0.isPaired && $0.isConnected }
     }
 
     func devicePaired(_ device: PhoneDevice) {

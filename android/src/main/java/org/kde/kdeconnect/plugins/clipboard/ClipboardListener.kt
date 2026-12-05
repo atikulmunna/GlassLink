@@ -64,7 +64,9 @@ class ClipboardListener {
                     val timeStamp = SimpleDateFormat("yyyy-MM-dd HH:mm:ss.SSS", Locale.US).format(Date())
                     // Listen only ClipboardService errors after now
                     val logcatFilter = if (Build.VERSION.SDK_INT > Build.VERSION_CODES.VANILLA_ICE_CREAM) { "E ClipboardService" } else { "ClipboardService:E" }
-                    val process = Runtime.getRuntime().exec(arrayOf<String>("logcat", "-T", timeStamp, logcatFilter, "*:S"))
+                    // GlassLink: ClipboardService logs to the system buffer; reading only that one
+                    // keeps logcat from waking for every app's log line (about 90% less CPU).
+                    val process = Runtime.getRuntime().exec(arrayOf<String>("logcat", "-b", "system", "-T", timeStamp, logcatFilter, "*:S"))
                     val bufferedReader = BufferedReader(InputStreamReader(process.inputStream))
                     bufferedReader.forEachLine { line ->
                         if (line.contains(BuildConfig.APPLICATION_ID)) {

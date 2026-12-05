@@ -32,10 +32,29 @@ final class ClipboardSync {
         return Self.privateTypes.contains(where: types.contains)
     }
 
-    func start() {
-        timer = Timer.scheduledTimer(withTimeInterval: 0.6, repeats: true) { _ in
+    func start() { schedule() }
+
+    /// Whether a phone is connected. Then the clipboard is checked often (a copy should reach the
+    /// phone right away); otherwise only every few seconds, which keeps the time of the last
+    /// change accurate enough for `clipboard.connect` while waking the Mac far less.
+    var isActive = false {
+        didSet {
+            guard isActive != oldValue else { return }
+            if isActive { poll() }
+            schedule()
+        }
+    }
+
+    private func schedule() {
+        timer?.invalidate()
+        let interval: TimeInterval = isActive ? 0.75 : 5
+        let timer = Timer(timeInterval: interval, repeats: true) { _ in
             MainActor.assumeIsolated { self.poll() }
         }
+        // Lets macOS fire it together with other work instead of waking up just for it.
+        timer.tolerance = interval / 4
+        RunLoop.main.add(timer, forMode: .common)
+        self.timer = timer
     }
 
     func setFromPhone(_ text: String) {

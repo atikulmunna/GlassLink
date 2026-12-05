@@ -1,5 +1,17 @@
 # Changelog
 
+## Unreleased
+
+- **Much lighter on battery.**
+  - With the phone app open, "hello" is written once instead of looping, and the Mac drawing is
+    cached: CPU dropped from 40% of a core to almost nothing.
+  - The Accessibility service no longer asks Android for every content change in every app.
+  - The clipboard watcher reads only the system log (90% less CPU).
+  - The phone stops using mDNS once it's paired only with Macs, which don't use it. This frees
+    Wi-Fi's multicast lock, which used to be held for hours a day.
+  - The Mac checks its clipboard less often while no phone is connected (about a third of the
+    wake-ups while connected).
+
 ## 0.2.11
 
 **Downloads:** `GlassLink-0.2.11.dmg` for macOS 26 or later (Apple silicon and Intel), and

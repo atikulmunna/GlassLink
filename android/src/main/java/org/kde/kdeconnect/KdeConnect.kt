@@ -200,6 +200,10 @@ class KdeConnect : Application() {
                     (link as? org.kde.kdeconnect.backends.lan.LanLink)?.remoteHost?.let {
                         org.kde.kdeconnect.glasslink.LastKnownHosts.remember(this@KdeConnect, link.deviceId, it)
                     }
+                    org.kde.kdeconnect.glasslink.LastKnownHosts.rememberKind(
+                        this@KdeConnect, link.deviceId,
+                        link.deviceInfo.incomingCapabilities.orEmpty() + link.deviceInfo.outgoingCapabilities.orEmpty(),
+                    )
                 }
             } else {
                 device = Device(this@KdeConnect, link)

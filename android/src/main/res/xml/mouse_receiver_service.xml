@@ -11,10 +11,16 @@ flagInputMethodEditor is only enabled from API 34 (see xml-v34). On Android 13, 
 framework crashes with a NullPointerException in InputMethod.SessionImpl.invalidateInput()
 because it is missing a null check on mStartedInputConnection.
 -->
+<!--
+GlassLink: no typeWindowContentChanged. It fires constantly in every app (scrolling, animations,
+typing), the service ignores it, and Android only makes apps send the event types some enabled
+service asks for, so asking for it cost battery across the whole phone. Taps and swipes from the
+Mac use gestures and typing uses the input method; neither needs events.
+-->
 <accessibility-service xmlns:android="http://schemas.android.com/apk/res/android"
     android:accessibilityFeedbackType="feedbackGeneric"
     android:accessibilityFlags="flagDefault"
     android:description="@string/mouse_keyboard_receiver_service_description"
-    android:accessibilityEventTypes="typeWindowStateChanged|typeWindowContentChanged"
+    android:accessibilityEventTypes="typeWindowStateChanged|typeViewFocused"
     android:canPerformGestures="true"
     android:canRetrieveWindowContent="true" />

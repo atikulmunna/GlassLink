@@ -6,16 +6,15 @@
 package org.kde.kdeconnect.ui.compose.screen.device
 
 import androidx.compose.animation.core.Spring
-import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.tween
+import androidx.lifecycle.repeatOnLifecycle
+import androidx.compose.animation.core.Animatable
 import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.PathMeasure
-import androidx.compose.animation.core.rememberInfiniteTransition
-import androidx.compose.animation.core.keyframes
-import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
@@ -161,31 +160,23 @@ private val bezel = Color(0xFF070708)
  *  notch, "hello" being written across the screen, the hinge, and the base with its thumb scoop. */
 @Composable
 fun MacBookIllustration(modifier: Modifier = Modifier) {
-    // Write (2.8 s), hold, fade, and start again: one 6 s loop.
-    val transition = rememberInfiniteTransition(label = "hello")
-    val write by transition.animateFloat(
-        initialValue = 0f, targetValue = 1f, label = "write",
-        animationSpec = infiniteRepeatable(keyframes {
-            durationMillis = 6000
-            0f at 0 using FastOutSlowInEasing
-            1f at 2800
-            1f at 6000
-        }),
-    )
-    val fade by transition.animateFloat(
-        initialValue = 1f, targetValue = 1f, label = "fade",
-        animationSpec = infiniteRepeatable(keyframes {
-            durationMillis = 6000
-            1f at 0
-            1f at 4600
-            0f at 5400
-            0f at 6000
-        }),
-    )
+    // "hello" is written once each time the app comes to the front, then stays: a looping
+    // animation kept the phone redrawing over a hundred times a second while GlassLink was open.
+    val write = remember { Animatable(0f) }
+    val lifecycleOwner = androidx.lifecycle.compose.LocalLifecycleOwner.current
+    LaunchedEffect(lifecycleOwner) {
+        lifecycleOwner.repeatOnLifecycle(androidx.lifecycle.Lifecycle.State.RESUMED) {
+            write.snapTo(0f)
+            write.animateTo(1f, tween(durationMillis = 2800, easing = FastOutSlowInEasing))
+        }
+    }
     val hello = remember { helloPath() }
     val measure = remember(hello) { PathMeasure().apply { setPath(hello, false) } }
     val segment = remember { Path() }
-    Canvas(modifier = modifier) {
+    Box(modifier) {
+    // The machine itself never changes, so it's drawn in its own layer, which Android caches;
+    // only the handwriting on top redraws while it's being written.
+    Canvas(modifier = Modifier.matchParentSize()) {
         val w = size.width
         val lidW = w * 0.84f
         val lidX = (w - lidW) / 2
@@ -214,26 +205,6 @@ fun MacBookIllustration(modifier: Modifier = Modifier) {
         drawRoundRectPath(dx, dy, dw, dh, lidW * 0.018f, lidW * 0.004f,
             Brush.verticalGradient(listOf(Color(0xFF0B0B0C), Color.Black), dy, dy + dh))
 
-        // "hello", written out in a white-to-silver gradient.
-        segment.reset()
-        measure.getSegment(0f, measure.length * write, segment, true)
-        val scale = dw * 0.6f / HELLO_WIDTH
-        clipRect(dx, dy, dx + dw, dy + dh) {
-            withTransform({
-                translate(dx + dw / 2 - HELLO_CENTER_X * scale, dy + dh / 2 - HELLO_CENTER_Y * scale)
-                scale(scale, scale, pivot = Offset.Zero)
-            }) {
-                // A soft glow: a few wide, faint strokes that fall off outward.
-                for ((width, alpha) in listOf(10f to 0.025f, 7.5f to 0.04f, 5.5f to 0.06f)) {
-                    drawPath(segment, Color.White, alpha = alpha * fade,
-                        style = Stroke(width = width, cap = StrokeCap.Round, join = StrokeJoin.Round))
-                }
-                drawPath(segment,
-                    Brush.linearGradient(listOf(Color.White, Color(0xFFB4B4B4), Color.White), start = Offset(0f, 0f), end = Offset(100f, 0f)),
-                    alpha = fade,
-                    style = Stroke(width = 3.4f, cap = StrokeCap.Round, join = StrokeJoin.Round))
-            }
-        }
         // A faint sweep of light across the glass.
         drawRoundRectPath(dx, dy, dw, dh, lidW * 0.018f, lidW * 0.004f,
             Brush.linearGradient(listOf(Color.White.copy(alpha = 0.05f), Color.Transparent),
@@ -273,6 +244,37 @@ fun MacBookIllustration(modifier: Modifier = Modifier) {
                 bottomRightCornerRadius = CornerRadius(baseH * 0.4f), bottomLeftCornerRadius = CornerRadius(baseH * 0.4f)))
         }
         drawPath(scoop, Brush.verticalGradient(listOf(aluminiumDark, aluminiumMid), baseTop, baseTop + baseH * 0.42f))
+    }
+
+    Canvas(modifier = Modifier.matchParentSize()) {
+        val w = size.width
+        val lidW = w * 0.84f
+        val lidX = (w - lidW) / 2
+        val lidH = lidW * 0.655f
+        val dx = lidX + lidW * 0.032f
+        val dy = lidW * 0.03f
+        val dw = lidW - lidW * 0.064f
+        val dh = lidH - dy - lidW * 0.045f
+        // "hello", written out in a white-to-silver gradient.
+        segment.reset()
+        measure.getSegment(0f, measure.length * write.value, segment, true)
+        val scale = dw * 0.6f / HELLO_WIDTH
+        clipRect(dx, dy, dx + dw, dy + dh) {
+            withTransform({
+                translate(dx + dw / 2 - HELLO_CENTER_X * scale, dy + dh / 2 - HELLO_CENTER_Y * scale)
+                scale(scale, scale, pivot = Offset.Zero)
+            }) {
+                // A soft glow: a few wide, faint strokes that fall off outward.
+                for ((width, alpha) in listOf(10f to 0.025f, 7.5f to 0.04f, 5.5f to 0.06f)) {
+                    drawPath(segment, Color.White, alpha = alpha,
+                        style = Stroke(width = width, cap = StrokeCap.Round, join = StrokeJoin.Round))
+                }
+                drawPath(segment,
+                    Brush.linearGradient(listOf(Color.White, Color(0xFFB4B4B4), Color.White), start = Offset(0f, 0f), end = Offset(100f, 0f)),
+                    style = Stroke(width = 3.4f, cap = StrokeCap.Round, join = StrokeJoin.Round))
+            }
+        }
+    }
     }
 }
 

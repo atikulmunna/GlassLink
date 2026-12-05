@@ -141,6 +141,11 @@ class RemoteKeyboardPlugin : Plugin() {
             return false
         }
 
+        // GlassLink: the service no longer listens to content changes (they cost battery), so its
+        // node cache can be out of date; start from fresh nodes.
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            KdeConnectAccessibilityService.instance?.clearCache()
+        }
         val focus = KdeConnectAccessibilityService.instance?.findFocus(FOCUS_INPUT)
         if (focus == null) {
             val specialKey = SpecialKeys.fromInt(sKey)

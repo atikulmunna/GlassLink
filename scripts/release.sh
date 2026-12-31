@@ -19,6 +19,9 @@ VERSION=$(tr -d '[:space:]' < VERSION)
 
 scripts/package-macos.sh
 scripts/package-android.sh
+# Nothing private may ship: stops here if a build path, the builder's email, a key or a token is
+# found anywhere inside the DMG or the APK.
+python3 -I tools/check-release-files.py "dist/GlassLink-$VERSION.dmg" "dist/GlassLink-$VERSION.apk"
 (cd dist && shasum -a 256 "GlassLink-$VERSION.dmg" "GlassLink-$VERSION.apk" > SHA256SUMS)
 DEVELOPER_DIR="${DEVELOPER_DIR:-/Applications/Xcode.app/Contents/Developer}" swift tools/release-signing.swift sign dist/SHA256SUMS
 # This version's section of CHANGELOG.md: the release notes, also shown by the apps' updaters.

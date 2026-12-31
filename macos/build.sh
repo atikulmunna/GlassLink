@@ -26,12 +26,23 @@ else
   ARCH_FLAGS=(--arch "$(uname -m)")
 fi
 
-swift build -c release --product "$APP_NAME" "${ARCH_FLAGS[@]}"
-BIN_DIR="$(swift build -c release "${ARCH_FLAGS[@]}" --show-bin-path)"
+# Record source paths relative to this folder: Swift (#file, #filePath, debug info), C
+# (__FILE__ in the bundled C libraries) and the linker's debug map would otherwise embed the
+# builder's home folder, and with it their user name, in the app.
+PATH_FLAGS=(
+  -Xswiftc -file-prefix-map -Xswiftc "$PWD=."
+  -Xcc "-ffile-prefix-map=$PWD=."
+  -Xlinker -oso_prefix -Xlinker "$PWD/"
+)
+
+swift build -c release --product "$APP_NAME" "${ARCH_FLAGS[@]}" "${PATH_FLAGS[@]}"
+BIN_DIR="$(swift build -c release "${ARCH_FLAGS[@]}" "${PATH_FLAGS[@]}" --show-bin-path)"
 
 rm -rf "$APP"
 mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
 cp "$BIN_DIR/$APP_NAME" "$APP/Contents/MacOS/$APP_NAME"
+# The debug map still lists every object file by absolute path; the app doesn't need it.
+xcrun strip -x "$APP/Contents/MacOS/$APP_NAME"
 cp Resources/Info.plist "$APP/Contents/Info.plist"
 # One version for both apps: ../VERSION ("0.1.0" -> build number 100, as on Android).
 if [[ -f ../VERSION ]]; then

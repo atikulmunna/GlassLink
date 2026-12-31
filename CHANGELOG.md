@@ -1,9 +1,14 @@
 # Changelog
 
-## Unreleased
+## 0.2.14
 
-- **Update prompts are calmer.** "Check for updates" shows one dialog on a solid background,
-  and the reminder bar appears only if you choose Later.
+**Downloads:** `GlassLink-0.2.14.dmg` for macOS 26 or later (Apple silicon and Intel), and
+`GlassLink-0.2.14.apk` for Android 6.0 or later. Check them against `SHA256SUMS`. On 0.2.3 or
+later, both apps offer this update themselves.
+
+- **Important code cleanup** under the hood, and a smaller Mac app.
+- **Calmer update prompts.** One dialog on a solid background; the reminder bar appears only if
+  you choose Later.
 
 ## 0.2.13
 
